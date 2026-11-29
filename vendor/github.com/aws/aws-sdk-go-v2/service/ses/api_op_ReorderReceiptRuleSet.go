@@ -4,18 +4,21 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
-// Reorders the receipt rules within a receipt rule set. All of the rules in the
-// rule set must be represented in this request. That is, this API will return an
-// error if the reorder request doesn't explicitly position all of the rules. For
-// information about managing receipt rule sets, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-managing-receipt-rule-sets.html).
+// Reorders the receipt rules within a receipt rule set.
+//
+// All of the rules in the rule set must be represented in this request. That is,
+// it is error if the reorder request doesn't explicitly position all of the rules.
+//
+// For information about managing receipt rule sets, see the [Amazon SES Developer Guide].
+//
 // You can execute this operation no more than once per second.
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-receipt-rules-console-walkthrough.html
 func (c *Client) ReorderReceiptRuleSet(ctx context.Context, params *ReorderReceiptRuleSetInput, optFns ...func(*Options)) (*ReorderReceiptRuleSetOutput, error) {
 	if params == nil {
 		params = &ReorderReceiptRuleSetInput{}
@@ -31,14 +34,14 @@ func (c *Client) ReorderReceiptRuleSet(ctx context.Context, params *ReorderRecei
 	return out, nil
 }
 
-// Represents a request to reorder the receipt rules within a receipt rule set. You
-// use receipt rule sets to receive email with Amazon SES. For more information,
-// see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-concepts.html).
+// Represents a request to reorder the receipt rules within a receipt rule set.
+// You use receipt rule sets to receive email with Amazon SES. For more
+// information, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-concepts.html
 type ReorderReceiptRuleSetInput struct {
 
-	// A list of the specified receipt rule set's receipt rules in the order that you
-	// want to put them.
+	// The specified receipt rule set's receipt rules, in order.
 	//
 	// This member is required.
 	RuleNames []string
@@ -51,6 +54,21 @@ type ReorderReceiptRuleSetInput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *ReorderReceiptRuleSetInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ReorderReceiptRuleSetRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ReorderReceiptRuleSetInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.RuleNames != nil {
+		serializeReceiptRuleNamesList(s, schemas.ReorderReceiptRuleSetRequest_RuleNames, v.RuleNames)
+	}
+	if v.RuleSetName != nil {
+		s.WriteString(schemas.ReorderReceiptRuleSetRequest_RuleSetName, *v.RuleSetName)
+	}
+}
+
 // An empty element returned on a successful request.
 type ReorderReceiptRuleSetOutput struct {
 	// Metadata pertaining to the operation's result.
@@ -59,55 +77,42 @@ type ReorderReceiptRuleSetOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *ReorderReceiptRuleSetOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ReorderReceiptRuleSetResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ReorderReceiptRuleSetOutput) SerializeMembers(s smithy.ShapeSerializer) {
+}
+func (v *ReorderReceiptRuleSetOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ReorderReceiptRuleSetResponse, func(s *smithy.Schema) error {
+		switch s {
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationReorderReceiptRuleSetMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpReorderReceiptRuleSet{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ReorderReceiptRuleSet, schemas.ReorderReceiptRuleSetRequest, schemas.ReorderReceiptRuleSetResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpReorderReceiptRuleSet{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ReorderReceiptRuleSet, schemas.ReorderReceiptRuleSetRequest, schemas.ReorderReceiptRuleSetResponse), output: &ReorderReceiptRuleSetOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpReorderReceiptRuleSetValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opReorderReceiptRuleSet(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -119,14 +124,11 @@ func (c *Client) addOperationReorderReceiptRuleSetMiddlewares(stack *middleware.
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opReorderReceiptRuleSet(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "ReorderReceiptRuleSet",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

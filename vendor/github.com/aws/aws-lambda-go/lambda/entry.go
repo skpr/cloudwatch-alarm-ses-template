@@ -14,27 +14,36 @@ import (
 //
 // Rules:
 //
-// 	* handler must be a function
-// 	* handler may take between 0 and two arguments.
-// 	* if there are two arguments, the first argument must satisfy the "context.Context" interface.
-// 	* handler may return between 0 and two arguments.
-// 	* if there are two return values, the second argument must be an error.
-// 	* if there is one return value it must be an error.
+//   - handler must be a function
+//   - handler may take between 0 and two arguments.
+//   - if there are two arguments, the first argument must satisfy the "context.Context" interface.
+//   - handler may return between 0 and two values.
+//   - if there are two return values, the second return value must be an error.
+//   - if there is one return value it must be an error.
 //
 // Valid function signatures:
 //
-// 	func ()
-// 	func () error
-// 	func (TIn) error
-// 	func () (TOut, error)
-// 	func (TIn) (TOut, error)
-// 	func (context.Context) error
-// 	func (context.Context, TIn) error
-// 	func (context.Context) (TOut, error)
-// 	func (context.Context, TIn) (TOut, error)
+//	func ()
+//	func (TIn)
+//	func () error
+//	func (TIn) error
+//	func () (TOut, error)
+//	func (TIn) (TOut, error)
+//	func (context.Context)
+//	func (context.Context) error
+//	func (context.Context) (TOut, error)
+//	func (context.Context, TIn)
+//	func (context.Context, TIn) error
+//	func (context.Context, TIn) (TOut, error)
 //
 // Where "TIn" and "TOut" are types compatible with the "encoding/json" standard library.
 // See https://golang.org/pkg/encoding/json/#Unmarshal for how deserialization behaves
+//
+// "TOut" may also implement io.Reader to return raw response data (e.g., HTML, XML, binary).
+// If the response also implements io.Closer, Close() will be called after sending.
+// Errors from Read() (other than io.EOF) are reported as function errors.
+//
+// Note: If "TOut" is both JSON serializable and implements io.Reader, JSON serialization takes precedence.
 func Start(handler interface{}) {
 	StartWithOptions(handler)
 }
@@ -51,7 +60,7 @@ func StartWithContext(ctx context.Context, handler interface{}) {
 //
 // Handler implementation requires a single "Invoke()" function:
 //
-//  func Invoke(context.Context, []byte) ([]byte, error)
+//	func Invoke(context.Context, []byte) ([]byte, error)
 //
 // Deprecated: use lambda.Start(handler) instead
 func StartHandler(handler Handler) {
@@ -83,7 +92,7 @@ var (
 //
 // Handler implementation requires a single "Invoke()" function:
 //
-//  func Invoke(context.Context, []byte) ([]byte, error)
+//	func Invoke(context.Context, []byte) ([]byte, error)
 //
 // Deprecated: use lambda.StartWithOptions(handler, lambda.WithContext(ctx)) instead
 func StartHandlerWithContext(ctx context.Context, handler Handler) {

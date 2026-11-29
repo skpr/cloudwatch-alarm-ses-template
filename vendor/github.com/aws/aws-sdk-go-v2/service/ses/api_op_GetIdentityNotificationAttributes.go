@@ -4,19 +4,21 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
 	"github.com/aws/aws-sdk-go-v2/service/ses/types"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Given a list of verified identities (email addresses and/or domains), returns a
-// structure describing identity notification attributes. This operation is
-// throttled at one request per second and can only get notification attributes for
-// up to 100 identities at a time. For more information about using notifications
-// with Amazon SES, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/notifications.html).
+// structure describing identity notification attributes.
+//
+// This operation is throttled at one request per second and can only get
+// notification attributes for up to 100 identities at a time.
+//
+// For more information about using notifications with Amazon SES, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications.html
 func (c *Client) GetIdentityNotificationAttributes(ctx context.Context, params *GetIdentityNotificationAttributesInput, optFns ...func(*Options)) (*GetIdentityNotificationAttributesOutput, error) {
 	if params == nil {
 		params = &GetIdentityNotificationAttributesInput{}
@@ -34,18 +36,31 @@ func (c *Client) GetIdentityNotificationAttributes(ctx context.Context, params *
 
 // Represents a request to return the notification attributes for a list of
 // identities you verified with Amazon SES. For information about Amazon SES
-// notifications, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/notifications.html).
+// notifications, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications.html
 type GetIdentityNotificationAttributesInput struct {
 
 	// A list of one or more identities. You can specify an identity by using its name
-	// or by using its Amazon Resource Name (ARN). Examples: user@example.com,
-	// example.com, arn:aws:ses:us-east-1:123456789012:identity/example.com.
+	// or by using its Amazon Resource Name (ARN). Examples: user@example.com ,
+	// example.com , arn:aws:ses:us-east-1:123456789012:identity/example.com .
 	//
 	// This member is required.
 	Identities []string
 
 	noSmithyDocumentSerde
+}
+
+func (v *GetIdentityNotificationAttributesInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.GetIdentityNotificationAttributesRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *GetIdentityNotificationAttributesInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Identities != nil {
+		serializeIdentityList(s, schemas.GetIdentityNotificationAttributesRequest_Identities, v.Identities)
+	}
 }
 
 // Represents the notification attributes for a list of identities.
@@ -62,55 +77,47 @@ type GetIdentityNotificationAttributesOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *GetIdentityNotificationAttributesOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.GetIdentityNotificationAttributesResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *GetIdentityNotificationAttributesOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.NotificationAttributes != nil {
+		serializeNotificationAttributes(s, schemas.GetIdentityNotificationAttributesResponse_NotificationAttributes, v.NotificationAttributes)
+	}
+}
+func (v *GetIdentityNotificationAttributesOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.GetIdentityNotificationAttributesResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.GetIdentityNotificationAttributesResponse_NotificationAttributes:
+			return deserializeNotificationAttributes(d, schemas.GetIdentityNotificationAttributesResponse_NotificationAttributes, &v.NotificationAttributes)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationGetIdentityNotificationAttributesMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpGetIdentityNotificationAttributes{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.GetIdentityNotificationAttributes, schemas.GetIdentityNotificationAttributesRequest, schemas.GetIdentityNotificationAttributesResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpGetIdentityNotificationAttributes{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.GetIdentityNotificationAttributes, schemas.GetIdentityNotificationAttributesRequest, schemas.GetIdentityNotificationAttributesResponse), output: &GetIdentityNotificationAttributesOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpGetIdentityNotificationAttributesValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opGetIdentityNotificationAttributes(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -122,14 +129,11 @@ func (c *Client) addOperationGetIdentityNotificationAttributesMiddlewares(stack 
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opGetIdentityNotificationAttributes(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "GetIdentityNotificationAttributes",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

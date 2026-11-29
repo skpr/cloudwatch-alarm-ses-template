@@ -3,29 +3,62 @@
 package types
 
 import (
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
+	smithy "github.com/aws/smithy-go"
 	smithydocument "github.com/aws/smithy-go/document"
 	"time"
 )
 
 // When included in a receipt rule, this action adds a header to the received
-// email. For information about adding a header using a receipt rule, see the
-// Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-action-add-header.html).
+// email.
+//
+// For information about adding a header using a receipt rule, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-action-add-header.html
 type AddHeaderAction struct {
 
-	// The name of the header to add. Must be between 1 and 50 characters, inclusive,
-	// and consist of alphanumeric (a-z, A-Z, 0-9) characters and dashes only.
+	// The name of the header to add to the incoming message. The name must contain at
+	// least one character, and can contain up to 50 characters. It consists of
+	// alphanumeric (a–z, A–Z, 0–9) characters and dashes.
 	//
 	// This member is required.
 	HeaderName *string
 
-	// Must be less than 2048 characters, and must not contain newline characters ("\r"
-	// or "\n").
+	// The content to include in the header. This value can contain up to 2048
+	// characters. It can't contain newline ( \n ) or carriage return ( \r ) characters.
 	//
 	// This member is required.
 	HeaderValue *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *AddHeaderAction) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.AddHeaderAction)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *AddHeaderAction) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.HeaderName != nil {
+		s.WriteString(schemas.AddHeaderAction_HeaderName, *v.HeaderName)
+	}
+	if v.HeaderValue != nil {
+		s.WriteString(schemas.AddHeaderAction_HeaderValue, *v.HeaderValue)
+	}
+}
+func (v *AddHeaderAction) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.AddHeaderAction, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.AddHeaderAction_HeaderName:
+			v.HeaderName = new(string)
+			return d.ReadString(schemas.AddHeaderAction_HeaderName, v.HeaderName)
+		case schemas.AddHeaderAction_HeaderValue:
+			v.HeaderValue = new(string)
+			return d.ReadString(schemas.AddHeaderAction_HeaderValue, v.HeaderValue)
+		}
+		return nil
+	})
 }
 
 // Represents the body of the message. You can specify text, HTML, or both. If you
@@ -45,12 +78,46 @@ type Body struct {
 	noSmithyDocumentSerde
 }
 
+func (v *Body) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Body)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Body) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Html != nil {
+		s.WriteStruct(schemas.Body_Html)
+		v.Html.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.Text != nil {
+		s.WriteStruct(schemas.Body_Text)
+		v.Text.SerializeMembers(s)
+		s.CloseStruct()
+	}
+}
+func (v *Body) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Body, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Body_Html:
+			v.Html = &Content{}
+			return v.Html.Deserialize(d)
+		case schemas.Body_Text:
+			v.Text = &Content{}
+			return v.Text.Deserialize(d)
+		}
+		return nil
+	})
+}
+
 // When included in a receipt rule, this action rejects the received email by
 // returning a bounce response to the sender and, optionally, publishes a
-// notification to Amazon Simple Notification Service (Amazon SNS). For information
-// about sending a bounce message in response to a received email, see the Amazon
-// SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-action-bounce.html).
+// notification to Amazon Simple Notification Service (Amazon SNS).
+//
+// For information about sending a bounce message in response to a received email,
+// see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-action-bounce.html
 type BounceAction struct {
 
 	// Human-readable text to include in the bounce message.
@@ -59,36 +126,88 @@ type BounceAction struct {
 	Message *string
 
 	// The email address of the sender of the bounced email. This is the address from
-	// which the bounce message will be sent.
+	// which the bounce message is sent.
 	//
 	// This member is required.
 	Sender *string
 
-	// The SMTP reply code, as defined by RFC 5321
-	// (https://tools.ietf.org/html/rfc5321).
+	// The SMTP reply code, as defined by [RFC 5321].
+	//
+	// [RFC 5321]: https://tools.ietf.org/html/rfc5321
 	//
 	// This member is required.
 	SmtpReplyCode *string
 
-	// The SMTP enhanced status code, as defined by RFC 3463
-	// (https://tools.ietf.org/html/rfc3463).
+	// The SMTP enhanced status code, as defined by [RFC 3463].
+	//
+	// [RFC 3463]: https://tools.ietf.org/html/rfc3463
 	StatusCode *string
 
-	// The Amazon Resource Name (ARN) of the Amazon SNS topic to notify when the bounce
-	// action is taken. An example of an Amazon SNS topic ARN is
-	// arn:aws:sns:us-west-2:123456789012:MyTopic. For more information about Amazon
-	// SNS topics, see the Amazon SNS Developer Guide
-	// (https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html).
+	// The Amazon Resource Name (ARN) of the Amazon SNS topic to notify when the
+	// bounce action is taken. You can find the ARN of a topic by using the [ListTopics]operation
+	// in Amazon SNS.
+	//
+	// For more information about Amazon SNS topics, see the [Amazon SNS Developer Guide].
+	//
+	// [ListTopics]: https://docs.aws.amazon.com/sns/latest/api/API_ListTopics.html
+	// [Amazon SNS Developer Guide]: https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html
 	TopicArn *string
 
 	noSmithyDocumentSerde
 }
 
+func (v *BounceAction) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.BounceAction)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *BounceAction) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.BounceAction_Message, *v.Message)
+	}
+	if v.Sender != nil {
+		s.WriteString(schemas.BounceAction_Sender, *v.Sender)
+	}
+	if v.SmtpReplyCode != nil {
+		s.WriteString(schemas.BounceAction_SmtpReplyCode, *v.SmtpReplyCode)
+	}
+	if v.StatusCode != nil {
+		s.WriteString(schemas.BounceAction_StatusCode, *v.StatusCode)
+	}
+	if v.TopicArn != nil {
+		s.WriteString(schemas.BounceAction_TopicArn, *v.TopicArn)
+	}
+}
+func (v *BounceAction) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.BounceAction, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.BounceAction_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.BounceAction_Message, v.Message)
+		case schemas.BounceAction_Sender:
+			v.Sender = new(string)
+			return d.ReadString(schemas.BounceAction_Sender, v.Sender)
+		case schemas.BounceAction_SmtpReplyCode:
+			v.SmtpReplyCode = new(string)
+			return d.ReadString(schemas.BounceAction_SmtpReplyCode, v.SmtpReplyCode)
+		case schemas.BounceAction_StatusCode:
+			v.StatusCode = new(string)
+			return d.ReadString(schemas.BounceAction_StatusCode, v.StatusCode)
+		case schemas.BounceAction_TopicArn:
+			v.TopicArn = new(string)
+			return d.ReadString(schemas.BounceAction_TopicArn, v.TopicArn)
+		}
+		return nil
+	})
+}
+
 // Recipient-related information to include in the Delivery Status Notification
-// (DSN) when an email that Amazon SES receives on your behalf bounces. For
-// information about receiving email through Amazon SES, see the Amazon SES
-// Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email.html).
+// (DSN) when an email that Amazon SES receives on your behalf bounces.
+//
+// For information about receiving email through Amazon SES, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email.html
 type BouncedRecipientInfo struct {
 
 	// The email address of the recipient of the bounced email.
@@ -97,22 +216,69 @@ type BouncedRecipientInfo struct {
 	Recipient *string
 
 	// The reason for the bounce. You must provide either this parameter or
-	// RecipientDsnFields.
+	// RecipientDsnFields .
 	BounceType BounceType
 
 	// This parameter is used only for sending authorization. It is the ARN of the
 	// identity that is associated with the sending authorization policy that permits
 	// you to receive email for the recipient of the bounced email. For more
-	// information about sending authorization, see the Amazon SES Developer Guide
-	// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/sending-authorization.html).
+	// information about sending authorization, see the [Amazon SES Developer Guide].
+	//
+	// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/sending-authorization.html
 	RecipientArn *string
 
 	// Recipient-related DSN fields, most of which would normally be filled in
-	// automatically when provided with a BounceType. You must provide either this
-	// parameter or BounceType.
+	// automatically when provided with a BounceType . You must provide either this
+	// parameter or BounceType .
 	RecipientDsnFields *RecipientDsnFields
 
 	noSmithyDocumentSerde
+}
+
+func (v *BouncedRecipientInfo) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.BouncedRecipientInfo)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *BouncedRecipientInfo) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.BounceType != "" {
+		s.WriteString(schemas.BouncedRecipientInfo_BounceType, string(v.BounceType))
+	}
+	if v.Recipient != nil {
+		s.WriteString(schemas.BouncedRecipientInfo_Recipient, *v.Recipient)
+	}
+	if v.RecipientArn != nil {
+		s.WriteString(schemas.BouncedRecipientInfo_RecipientArn, *v.RecipientArn)
+	}
+	if v.RecipientDsnFields != nil {
+		s.WriteStruct(schemas.BouncedRecipientInfo_RecipientDsnFields)
+		v.RecipientDsnFields.SerializeMembers(s)
+		s.CloseStruct()
+	}
+}
+func (v *BouncedRecipientInfo) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.BouncedRecipientInfo, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.BouncedRecipientInfo_BounceType:
+			var ev string
+			if err := d.ReadString(schemas.BouncedRecipientInfo_BounceType, &ev); err != nil {
+				return err
+			}
+			v.BounceType = BounceType(ev)
+			return nil
+		case schemas.BouncedRecipientInfo_Recipient:
+			v.Recipient = new(string)
+			return d.ReadString(schemas.BouncedRecipientInfo_Recipient, v.Recipient)
+		case schemas.BouncedRecipientInfo_RecipientArn:
+			v.RecipientArn = new(string)
+			return d.ReadString(schemas.BouncedRecipientInfo_RecipientArn, v.RecipientArn)
+		case schemas.BouncedRecipientInfo_RecipientDsnFields:
+			v.RecipientDsnFields = &RecipientDsnFields{}
+			return v.RecipientDsnFields.Deserialize(d)
+		}
+		return nil
+	})
 }
 
 // An array that contains one or more Destinations, as well as the tags and
@@ -120,20 +286,26 @@ type BouncedRecipientInfo struct {
 type BulkEmailDestination struct {
 
 	// Represents the destination of the message, consisting of To:, CC:, and BCC:
-	// fields. Amazon SES does not support the SMTPUTF8 extension, as described in
-	// RFC6531 (https://tools.ietf.org/html/rfc6531). For this reason, the local part
-	// of a destination email address (the part of the email address that precedes the
-	// @ sign) may only contain 7-bit ASCII characters
-	// (https://en.wikipedia.org/wiki/Email_address#Local-part). If the domain part of
-	// an address (the part after the @ sign) contains non-ASCII characters, they must
-	// be encoded using Punycode, as described in RFC3492
-	// (https://tools.ietf.org/html/rfc3492.html).
+	// fields.
+	//
+	// Amazon SES does not support the SMTPUTF8 extension, as described in [RFC6531]. For this
+	// reason, the email address string must be 7-bit ASCII. If you want to send to or
+	// from email addresses that contain Unicode characters in the domain part of an
+	// address, you must encode the domain using Punycode. Punycode is not permitted in
+	// the local part of the email address (the part before the @ sign) nor in the
+	// "friendly from" name. If you want to use Unicode characters in the "friendly
+	// from" name, you must encode the "friendly from" name using MIME encoded-word
+	// syntax, as described in [Sending raw email using the Amazon SES API]. For more information about Punycode, see [RFC 3492].
+	//
+	// [RFC6531]: https://tools.ietf.org/html/rfc6531
+	// [Sending raw email using the Amazon SES API]: https://docs.aws.amazon.com/ses/latest/dg/send-email-raw.html
+	// [RFC 3492]: http://tools.ietf.org/html/rfc3492
 	//
 	// This member is required.
 	Destination *Destination
 
 	// A list of tags, in the form of name/value pairs, to apply to an email that you
-	// send using SendBulkTemplatedEmail. Tags correspond to characteristics of the
+	// send using SendBulkTemplatedEmail . Tags correspond to characteristics of the
 	// email that you define, so that you can publish email sending events.
 	ReplacementTags []MessageTag
 
@@ -143,6 +315,41 @@ type BulkEmailDestination struct {
 	ReplacementTemplateData *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *BulkEmailDestination) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.BulkEmailDestination)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *BulkEmailDestination) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Destination != nil {
+		s.WriteStruct(schemas.BulkEmailDestination_Destination)
+		v.Destination.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.ReplacementTags != nil {
+		serializeMessageTagList(s, schemas.BulkEmailDestination_ReplacementTags, v.ReplacementTags)
+	}
+	if v.ReplacementTemplateData != nil {
+		s.WriteString(schemas.BulkEmailDestination_ReplacementTemplateData, *v.ReplacementTemplateData)
+	}
+}
+func (v *BulkEmailDestination) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.BulkEmailDestination, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.BulkEmailDestination_Destination:
+			v.Destination = &Destination{}
+			return v.Destination.Deserialize(d)
+		case schemas.BulkEmailDestination_ReplacementTags:
+			return deserializeMessageTagList(d, schemas.BulkEmailDestination_ReplacementTags, &v.ReplacementTags)
+		case schemas.BulkEmailDestination_ReplacementTemplateData:
+			v.ReplacementTemplateData = new(string)
+			return d.ReadString(schemas.BulkEmailDestination_ReplacementTemplateData, v.ReplacementTemplateData)
+		}
+		return nil
+	})
 }
 
 // An object that contains the response from the SendBulkTemplatedEmail operation.
@@ -157,70 +364,104 @@ type BulkEmailDestinationStatus struct {
 	MessageId *string
 
 	// The status of a message sent using the SendBulkTemplatedEmail operation.
+	//
 	// Possible values for this parameter include:
 	//
-	// * Success: Amazon SES accepted the
-	// message, and will attempt to deliver it to the recipients.
+	//   - Success : Amazon SES accepted the message, and attempts to deliver it to the
+	//   recipients.
 	//
-	// * MessageRejected:
-	// The message was rejected because it contained a virus.
+	//   - MessageRejected : The message was rejected because it contained a virus.
 	//
-	// *
-	// MailFromDomainNotVerified: The sender's email address or domain was not
-	// verified.
+	//   - MailFromDomainNotVerified : The sender's email address or domain was not
+	//   verified.
 	//
-	// * ConfigurationSetDoesNotExist: The configuration set you specified
-	// does not exist.
+	//   - ConfigurationSetDoesNotExist : The configuration set you specified does not
+	//   exist.
 	//
-	// * TemplateDoesNotExist: The template you specified does not
-	// exist.
+	//   - TemplateDoesNotExist : The template you specified does not exist.
 	//
-	// * AccountSuspended: Your account has been shut down because of issues
-	// related to your email sending practices.
+	//   - AccountSuspended : Your account has been shut down because of issues related
+	//   to your email sending practices.
 	//
-	// * AccountThrottled: The number of
-	// emails you can send has been reduced because your account has exceeded its
-	// allocated sending limit.
+	//   - AccountThrottled : The number of emails you can send has been reduced
+	//   because your account has exceeded its allocated sending limit.
 	//
-	// * AccountDailyQuotaExceeded: You have reached or
-	// exceeded the maximum number of emails you can send from your account in a
-	// 24-hour period.
+	//   - AccountDailyQuotaExceeded : You have reached or exceeded the maximum number
+	//   of emails you can send from your account in a 24-hour period.
 	//
-	// * InvalidSendingPoolName: The configuration set you specified
-	// refers to an IP pool that does not exist.
+	//   - InvalidSendingPoolName : The configuration set you specified refers to an IP
+	//   pool that does not exist.
 	//
-	// * AccountSendingPaused: Email sending
-	// for the Amazon SES account was disabled using the UpdateAccountSendingEnabled
-	// operation.
+	//   - AccountSendingPaused : Email sending for the Amazon SES account was disabled
+	//   using the UpdateAccountSendingEnabledoperation.
 	//
-	// * ConfigurationSetSendingPaused: Email sending for this
-	// configuration set was disabled using the UpdateConfigurationSetSendingEnabled
-	// operation.
+	//   - ConfigurationSetSendingPaused : Email sending for this configuration set was
+	//   disabled using the UpdateConfigurationSetSendingEnabledoperation.
 	//
-	// * InvalidParameterValue: One or more of the parameters you specified
-	// when calling this operation was invalid. See the error message for additional
-	// information.
+	//   - InvalidParameterValue : One or more of the parameters you specified when
+	//   calling this operation was invalid. See the error message for additional
+	//   information.
 	//
-	// * TransientFailure: Amazon SES was unable to process your request
-	// because of a temporary issue.
+	//   - TransientFailure : Amazon SES was unable to process your request because of
+	//   a temporary issue.
 	//
-	// * Failed: Amazon SES was unable to process your
-	// request. See the error message for additional information.
+	//   - Failed : Amazon SES was unable to process your request. See the error
+	//   message for additional information.
 	Status BulkEmailStatus
 
 	noSmithyDocumentSerde
 }
 
+func (v *BulkEmailDestinationStatus) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.BulkEmailDestinationStatus)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *BulkEmailDestinationStatus) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Error != nil {
+		s.WriteString(schemas.BulkEmailDestinationStatus_Error, *v.Error)
+	}
+	if v.MessageId != nil {
+		s.WriteString(schemas.BulkEmailDestinationStatus_MessageId, *v.MessageId)
+	}
+	if v.Status != "" {
+		s.WriteString(schemas.BulkEmailDestinationStatus_Status, string(v.Status))
+	}
+}
+func (v *BulkEmailDestinationStatus) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.BulkEmailDestinationStatus, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.BulkEmailDestinationStatus_Error:
+			v.Error = new(string)
+			return d.ReadString(schemas.BulkEmailDestinationStatus_Error, v.Error)
+		case schemas.BulkEmailDestinationStatus_MessageId:
+			v.MessageId = new(string)
+			return d.ReadString(schemas.BulkEmailDestinationStatus_MessageId, v.MessageId)
+		case schemas.BulkEmailDestinationStatus_Status:
+			var ev string
+			if err := d.ReadString(schemas.BulkEmailDestinationStatus_Status, &ev); err != nil {
+				return err
+			}
+			v.Status = BulkEmailStatus(ev)
+			return nil
+		}
+		return nil
+	})
+}
+
 // Contains information associated with an Amazon CloudWatch event destination to
-// which email sending events are published. Event destinations, such as Amazon
-// CloudWatch, are associated with configuration sets, which enable you to publish
-// email sending events. For information about using configuration sets, see the
-// Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html).
+// which email sending events are published.
+//
+// Event destinations, such as Amazon CloudWatch, are associated with
+// configuration sets, which enable you to publish email sending events. For
+// information about using configuration sets, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity.html
 type CloudWatchDestination struct {
 
-	// A list of dimensions upon which to categorize your emails when you publish email
-	// sending events to Amazon CloudWatch.
+	// A list of dimensions upon which to categorize your emails when you publish
+	// email sending events to Amazon CloudWatch.
 	//
 	// This member is required.
 	DimensionConfigurations []CloudWatchDimensionConfiguration
@@ -228,41 +469,64 @@ type CloudWatchDestination struct {
 	noSmithyDocumentSerde
 }
 
+func (v *CloudWatchDestination) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.CloudWatchDestination)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *CloudWatchDestination) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.DimensionConfigurations != nil {
+		serializeCloudWatchDimensionConfigurations(s, schemas.CloudWatchDestination_DimensionConfigurations, v.DimensionConfigurations)
+	}
+}
+func (v *CloudWatchDestination) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.CloudWatchDestination, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.CloudWatchDestination_DimensionConfigurations:
+			return deserializeCloudWatchDimensionConfigurations(d, schemas.CloudWatchDestination_DimensionConfigurations, &v.DimensionConfigurations)
+		}
+		return nil
+	})
+}
+
 // Contains the dimension configuration to use when you publish email sending
-// events to Amazon CloudWatch. For information about publishing email sending
-// events to Amazon CloudWatch, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html).
+// events to Amazon CloudWatch.
+//
+// For information about publishing email sending events to Amazon CloudWatch, see
+// the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity.html
 type CloudWatchDimensionConfiguration struct {
 
-	// The default value of the dimension that is published to Amazon CloudWatch if you
-	// do not provide the value of the dimension when you send an email. The default
-	// value must:
+	// The default value of the dimension that is published to Amazon CloudWatch if
+	// you do not provide the value of the dimension when you send an email. The
+	// default value must meet the following requirements:
 	//
-	// * This value can only contain ASCII letters (a-z, A-Z), numbers
-	// (0-9), underscores (_), or dashes (-).
+	//   - Contain only ASCII letters (a-z, A-Z), numbers (0-9), underscores (_),
+	//   dashes (-), at signs (@), or periods (.).
 	//
-	// * Contain less than 256 characters.
+	//   - Contain 256 characters or fewer.
 	//
 	// This member is required.
 	DefaultDimensionValue *string
 
 	// The name of an Amazon CloudWatch dimension associated with an email sending
-	// metric. The name must:
+	// metric. The name must meet the following requirements:
 	//
-	// * This value can only contain ASCII letters (a-z, A-Z),
-	// numbers (0-9), underscores (_), or dashes (-).
+	//   - Contain only ASCII letters (a-z, A-Z), numbers (0-9), underscores (_),
+	//   dashes (-), or colons (:).
 	//
-	// * Contain less than 256
-	// characters.
+	//   - Contain 256 characters or fewer.
 	//
 	// This member is required.
 	DimensionName *string
 
 	// The place where Amazon SES finds the value of a dimension to publish to Amazon
-	// CloudWatch. If you want Amazon SES to use the message tags that you specify
-	// using an X-SES-MESSAGE-TAGS header or a parameter to the SendEmail/SendRawEmail
-	// API, choose messageTag. If you want Amazon SES to use your own email headers,
-	// choose emailHeader.
+	// CloudWatch. To use the message tags that you specify using an X-SES-MESSAGE-TAGS
+	// header or a parameter to the SendEmail / SendRawEmail API, specify messageTag .
+	// To use your own email headers, specify emailHeader . To put a custom tag on any
+	// link included in your email, specify linkTag .
 	//
 	// This member is required.
 	DimensionValueSource DimensionValueSource
@@ -270,22 +534,61 @@ type CloudWatchDimensionConfiguration struct {
 	noSmithyDocumentSerde
 }
 
-// The name of the configuration set. Configuration sets let you create groups of
-// rules that you can apply to the emails you send using Amazon SES. For more
-// information about using configuration sets, see Using Amazon SES Configuration
-// Sets
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/using-configuration-sets.html)
-// in the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/).
+func (v *CloudWatchDimensionConfiguration) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.CloudWatchDimensionConfiguration)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *CloudWatchDimensionConfiguration) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.DefaultDimensionValue != nil {
+		s.WriteString(schemas.CloudWatchDimensionConfiguration_DefaultDimensionValue, *v.DefaultDimensionValue)
+	}
+	if v.DimensionName != nil {
+		s.WriteString(schemas.CloudWatchDimensionConfiguration_DimensionName, *v.DimensionName)
+	}
+	if v.DimensionValueSource != "" {
+		s.WriteString(schemas.CloudWatchDimensionConfiguration_DimensionValueSource, string(v.DimensionValueSource))
+	}
+}
+func (v *CloudWatchDimensionConfiguration) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.CloudWatchDimensionConfiguration, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.CloudWatchDimensionConfiguration_DefaultDimensionValue:
+			v.DefaultDimensionValue = new(string)
+			return d.ReadString(schemas.CloudWatchDimensionConfiguration_DefaultDimensionValue, v.DefaultDimensionValue)
+		case schemas.CloudWatchDimensionConfiguration_DimensionName:
+			v.DimensionName = new(string)
+			return d.ReadString(schemas.CloudWatchDimensionConfiguration_DimensionName, v.DimensionName)
+		case schemas.CloudWatchDimensionConfiguration_DimensionValueSource:
+			var ev string
+			if err := d.ReadString(schemas.CloudWatchDimensionConfiguration_DimensionValueSource, &ev); err != nil {
+				return err
+			}
+			v.DimensionValueSource = DimensionValueSource(ev)
+			return nil
+		}
+		return nil
+	})
+}
+
+// The name of the configuration set.
+//
+// Configuration sets let you create groups of rules that you can apply to the
+// emails you send using Amazon SES. For more information about using configuration
+// sets, see [Using Amazon SES Configuration Sets]in the [Amazon SES Developer Guide].
+//
+// [Using Amazon SES Configuration Sets]: https://docs.aws.amazon.com/ses/latest/dg/using-configuration-sets.html
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/
 type ConfigurationSet struct {
 
 	// The name of the configuration set. The name must meet the following
 	// requirements:
 	//
-	// * Contain only letters (a-z, A-Z), numbers (0-9), underscores
-	// (_), or dashes (-).
+	//   - Contain only letters (a-z, A-Z), numbers (0-9), underscores (_), or dashes
+	//   (-).
 	//
-	// * Contain 64 characters or fewer.
+	//   - Contain 64 characters or fewer.
 	//
 	// This member is required.
 	Name *string
@@ -293,8 +596,90 @@ type ConfigurationSet struct {
 	noSmithyDocumentSerde
 }
 
-// Represents textual data, plus an optional character set specification. By
-// default, the text must be 7-bit ASCII, due to the constraints of the SMTP
+func (v *ConfigurationSet) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ConfigurationSet)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ConfigurationSet) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Name != nil {
+		s.WriteString(schemas.ConfigurationSet_Name, *v.Name)
+	}
+}
+func (v *ConfigurationSet) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ConfigurationSet, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ConfigurationSet_Name:
+			v.Name = new(string)
+			return d.ReadString(schemas.ConfigurationSet_Name, v.Name)
+		}
+		return nil
+	})
+}
+
+// When included in a receipt rule, this action parses the received message and
+// starts an email contact in Amazon Connect on your behalf.
+//
+// When you receive emails, the maximum email size (including headers) is 40 MB.
+// Additionally, emails may only have up to 10 attachments. Emails larger than 40
+// MB or with more than 10 attachments will be bounced.
+//
+// We recommend that you configure this action via Amazon Connect.
+type ConnectAction struct {
+
+	//  The Amazon Resource Name (ARN) of the IAM role to be used by Amazon Simple
+	// Email Service while starting email contacts to the Amazon Connect instance. This
+	// role should have permission to invoke connect:StartEmailContact for the given
+	// Amazon Connect instance.
+	//
+	// This member is required.
+	IAMRoleARN *string
+
+	// The Amazon Resource Name (ARN) for the Amazon Connect instance that Amazon SES
+	// integrates with for starting email contacts.
+	//
+	// For more information about Amazon Connect instances, see the [Amazon Connect Administrator Guide]
+	//
+	// [Amazon Connect Administrator Guide]: https://docs.aws.amazon.com/connect/latest/adminguide/amazon-connect-instances.html
+	//
+	// This member is required.
+	InstanceARN *string
+
+	noSmithyDocumentSerde
+}
+
+func (v *ConnectAction) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ConnectAction)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ConnectAction) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.IAMRoleARN != nil {
+		s.WriteString(schemas.ConnectAction_IAMRoleARN, *v.IAMRoleARN)
+	}
+	if v.InstanceARN != nil {
+		s.WriteString(schemas.ConnectAction_InstanceARN, *v.InstanceARN)
+	}
+}
+func (v *ConnectAction) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ConnectAction, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ConnectAction_IAMRoleARN:
+			v.IAMRoleARN = new(string)
+			return d.ReadString(schemas.ConnectAction_IAMRoleARN, v.IAMRoleARN)
+		case schemas.ConnectAction_InstanceARN:
+			v.InstanceARN = new(string)
+			return d.ReadString(schemas.ConnectAction_InstanceARN, v.InstanceARN)
+		}
+		return nil
+	})
+}
+
+// Represents textual data, plus an optional character set specification.
+//
+// By default, the text must be 7-bit ASCII, due to the constraints of the SMTP
 // protocol. If the text must contain any other characters, then you must also
 // specify a character set. Examples include UTF-8, ISO-8859-1, and Shift_JIS.
 type Content struct {
@@ -308,6 +693,34 @@ type Content struct {
 	Charset *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *Content) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Content)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Content) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Charset != nil {
+		s.WriteString(schemas.Content_Charset, *v.Charset)
+	}
+	if v.Data != nil {
+		s.WriteString(schemas.Content_Data, *v.Data)
+	}
+}
+func (v *Content) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Content, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Content_Charset:
+			v.Charset = new(string)
+			return d.ReadString(schemas.Content_Charset, v.Charset)
+		case schemas.Content_Data:
+			v.Data = new(string)
+			return d.ReadString(schemas.Content_Data, v.Data)
+		}
+		return nil
+	})
 }
 
 // Contains information about a custom verification email template.
@@ -333,13 +746,59 @@ type CustomVerificationEmailTemplate struct {
 	noSmithyDocumentSerde
 }
 
+func (v *CustomVerificationEmailTemplate) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.CustomVerificationEmailTemplate)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *CustomVerificationEmailTemplate) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.FailureRedirectionURL != nil {
+		s.WriteString(schemas.CustomVerificationEmailTemplate_FailureRedirectionURL, *v.FailureRedirectionURL)
+	}
+	if v.FromEmailAddress != nil {
+		s.WriteString(schemas.CustomVerificationEmailTemplate_FromEmailAddress, *v.FromEmailAddress)
+	}
+	if v.SuccessRedirectionURL != nil {
+		s.WriteString(schemas.CustomVerificationEmailTemplate_SuccessRedirectionURL, *v.SuccessRedirectionURL)
+	}
+	if v.TemplateName != nil {
+		s.WriteString(schemas.CustomVerificationEmailTemplate_TemplateName, *v.TemplateName)
+	}
+	if v.TemplateSubject != nil {
+		s.WriteString(schemas.CustomVerificationEmailTemplate_TemplateSubject, *v.TemplateSubject)
+	}
+}
+func (v *CustomVerificationEmailTemplate) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.CustomVerificationEmailTemplate, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.CustomVerificationEmailTemplate_FailureRedirectionURL:
+			v.FailureRedirectionURL = new(string)
+			return d.ReadString(schemas.CustomVerificationEmailTemplate_FailureRedirectionURL, v.FailureRedirectionURL)
+		case schemas.CustomVerificationEmailTemplate_FromEmailAddress:
+			v.FromEmailAddress = new(string)
+			return d.ReadString(schemas.CustomVerificationEmailTemplate_FromEmailAddress, v.FromEmailAddress)
+		case schemas.CustomVerificationEmailTemplate_SuccessRedirectionURL:
+			v.SuccessRedirectionURL = new(string)
+			return d.ReadString(schemas.CustomVerificationEmailTemplate_SuccessRedirectionURL, v.SuccessRedirectionURL)
+		case schemas.CustomVerificationEmailTemplate_TemplateName:
+			v.TemplateName = new(string)
+			return d.ReadString(schemas.CustomVerificationEmailTemplate_TemplateName, v.TemplateName)
+		case schemas.CustomVerificationEmailTemplate_TemplateSubject:
+			v.TemplateSubject = new(string)
+			return d.ReadString(schemas.CustomVerificationEmailTemplate_TemplateSubject, v.TemplateSubject)
+		}
+		return nil
+	})
+}
+
 // Specifies whether messages that use the configuration set are required to use
 // Transport Layer Security (TLS).
 type DeliveryOptions struct {
 
 	// Specifies whether messages that use the configuration set are required to use
-	// Transport Layer Security (TLS). If the value is Require, messages are only
-	// delivered if a TLS connection can be established. If the value is Optional,
+	// Transport Layer Security (TLS). If the value is Require , messages are only
+	// delivered if a TLS connection can be established. If the value is Optional ,
 	// messages can be delivered in plain text if a TLS connection can't be
 	// established.
 	TlsPolicy TlsPolicy
@@ -347,15 +806,47 @@ type DeliveryOptions struct {
 	noSmithyDocumentSerde
 }
 
+func (v *DeliveryOptions) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.DeliveryOptions)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *DeliveryOptions) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.TlsPolicy != "" {
+		s.WriteString(schemas.DeliveryOptions_TlsPolicy, string(v.TlsPolicy))
+	}
+}
+func (v *DeliveryOptions) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.DeliveryOptions, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.DeliveryOptions_TlsPolicy:
+			var ev string
+			if err := d.ReadString(schemas.DeliveryOptions_TlsPolicy, &ev); err != nil {
+				return err
+			}
+			v.TlsPolicy = TlsPolicy(ev)
+			return nil
+		}
+		return nil
+	})
+}
+
 // Represents the destination of the message, consisting of To:, CC:, and BCC:
-// fields. Amazon SES does not support the SMTPUTF8 extension, as described in
-// RFC6531 (https://tools.ietf.org/html/rfc6531). For this reason, the local part
-// of a destination email address (the part of the email address that precedes the
-// @ sign) may only contain 7-bit ASCII characters
-// (https://en.wikipedia.org/wiki/Email_address#Local-part). If the domain part of
-// an address (the part after the @ sign) contains non-ASCII characters, they must
-// be encoded using Punycode, as described in RFC3492
-// (https://tools.ietf.org/html/rfc3492.html).
+// fields.
+//
+// Amazon SES does not support the SMTPUTF8 extension, as described in [RFC6531]. For this
+// reason, the email address string must be 7-bit ASCII. If you want to send to or
+// from email addresses that contain Unicode characters in the domain part of an
+// address, you must encode the domain using Punycode. Punycode is not permitted in
+// the local part of the email address (the part before the @ sign) nor in the
+// "friendly from" name. If you want to use Unicode characters in the "friendly
+// from" name, you must encode the "friendly from" name using MIME encoded-word
+// syntax, as described in [Sending raw email using the Amazon SES API]. For more information about Punycode, see [RFC 3492].
+//
+// [RFC6531]: https://tools.ietf.org/html/rfc6531
+// [Sending raw email using the Amazon SES API]: https://docs.aws.amazon.com/ses/latest/dg/send-email-raw.html
+// [RFC 3492]: http://tools.ietf.org/html/rfc3492
 type Destination struct {
 
 	// The recipients to place on the BCC: line of the message.
@@ -370,41 +861,96 @@ type Destination struct {
 	noSmithyDocumentSerde
 }
 
-// Contains information about the event destination that the specified email
-// sending events will be published to. When you create or update an event
-// destination, you must provide one, and only one, destination. The destination
-// can be Amazon CloudWatch, Amazon Kinesis Firehose or Amazon Simple Notification
-// Service (Amazon SNS). Event destinations are associated with configuration sets,
-// which enable you to publish email sending events to Amazon CloudWatch, Amazon
-// Kinesis Firehose, or Amazon Simple Notification Service (Amazon SNS). For
-// information about using configuration sets, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html).
+func (v *Destination) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Destination)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Destination) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.BccAddresses != nil {
+		serializeAddressList(s, schemas.Destination_BccAddresses, v.BccAddresses)
+	}
+	if v.CcAddresses != nil {
+		serializeAddressList(s, schemas.Destination_CcAddresses, v.CcAddresses)
+	}
+	if v.ToAddresses != nil {
+		serializeAddressList(s, schemas.Destination_ToAddresses, v.ToAddresses)
+	}
+}
+func (v *Destination) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Destination, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Destination_BccAddresses:
+			return deserializeAddressList(d, schemas.Destination_BccAddresses, &v.BccAddresses)
+		case schemas.Destination_CcAddresses:
+			return deserializeAddressList(d, schemas.Destination_CcAddresses, &v.CcAddresses)
+		case schemas.Destination_ToAddresses:
+			return deserializeAddressList(d, schemas.Destination_ToAddresses, &v.ToAddresses)
+		}
+		return nil
+	})
+}
+
+// Contains information about an event destination.
+//
+// When you create or update an event destination, you must provide one, and only
+// one, destination. The destination can be Amazon CloudWatch, Amazon Kinesis
+// Firehose or Amazon Simple Notification Service (Amazon SNS).
+//
+// Event destinations are associated with configuration sets, which enable you to
+// publish email sending events to Amazon CloudWatch, Amazon Kinesis Firehose, or
+// Amazon Simple Notification Service (Amazon SNS). For information about using
+// configuration sets, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity.html
 type EventDestination struct {
 
 	// The type of email sending events to publish to the event destination.
 	//
+	//   - send - The call was successful and Amazon SES is attempting to deliver the
+	//   email.
+	//
+	//   - reject - Amazon SES determined that the email contained a virus and rejected
+	//   it.
+	//
+	//   - bounce - The recipient's mail server permanently rejected the email. This
+	//   corresponds to a hard bounce.
+	//
+	//   - complaint - The recipient marked the email as spam.
+	//
+	//   - delivery - Amazon SES successfully delivered the email to the recipient's
+	//   mail server.
+	//
+	//   - open - The recipient received the email and opened it in their email client.
+	//
+	//   - click - The recipient clicked one or more links in the email.
+	//
+	//   - renderingFailure - Amazon SES did not send the email because of a template
+	//   rendering issue.
+	//
 	// This member is required.
 	MatchingEventTypes []EventType
 
-	// The name of the event destination. The name must:
+	// The name of the event destination. The name must meet the following
+	// requirements:
 	//
-	// * This value can only contain
-	// ASCII letters (a-z, A-Z), numbers (0-9), underscores (_), or dashes (-).
+	//   - Contain only ASCII letters (a-z, A-Z), numbers (0-9), underscores (_), or
+	//   dashes (-).
 	//
-	// *
-	// Contain less than 64 characters.
+	//   - Contain 64 characters or fewer.
 	//
 	// This member is required.
 	Name *string
 
-	// An object that contains the names, default values, and sources of the dimensions
-	// associated with an Amazon CloudWatch event destination.
+	// An object that contains the names, default values, and sources of the
+	// dimensions associated with an Amazon CloudWatch event destination.
 	CloudWatchDestination *CloudWatchDestination
 
 	// Sets whether Amazon SES publishes events to this destination when you send an
-	// email with the associated configuration set. Set to true to enable publishing to
-	// this destination; set to false to prevent publishing to this destination. The
-	// default value is false.
+	// email with the associated configuration set. Set to true to enable publishing
+	// to this destination; set to false to prevent publishing to this destination.
+	// The default value is false .
 	Enabled bool
 
 	// An object that contains the delivery stream ARN and the IAM role ARN associated
@@ -418,10 +964,68 @@ type EventDestination struct {
 	noSmithyDocumentSerde
 }
 
+func (v *EventDestination) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.EventDestination)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *EventDestination) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.CloudWatchDestination != nil {
+		s.WriteStruct(schemas.EventDestination_CloudWatchDestination)
+		v.CloudWatchDestination.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.Enabled != false {
+		s.WriteBool(schemas.EventDestination_Enabled, v.Enabled)
+	}
+	if v.KinesisFirehoseDestination != nil {
+		s.WriteStruct(schemas.EventDestination_KinesisFirehoseDestination)
+		v.KinesisFirehoseDestination.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.MatchingEventTypes != nil {
+		serializeEventTypes(s, schemas.EventDestination_MatchingEventTypes, v.MatchingEventTypes)
+	}
+	if v.Name != nil {
+		s.WriteString(schemas.EventDestination_Name, *v.Name)
+	}
+	if v.SNSDestination != nil {
+		s.WriteStruct(schemas.EventDestination_SNSDestination)
+		v.SNSDestination.SerializeMembers(s)
+		s.CloseStruct()
+	}
+}
+func (v *EventDestination) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.EventDestination, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.EventDestination_CloudWatchDestination:
+			v.CloudWatchDestination = &CloudWatchDestination{}
+			return v.CloudWatchDestination.Deserialize(d)
+		case schemas.EventDestination_Enabled:
+			return d.ReadBool(schemas.EventDestination_Enabled, &v.Enabled)
+		case schemas.EventDestination_KinesisFirehoseDestination:
+			v.KinesisFirehoseDestination = &KinesisFirehoseDestination{}
+			return v.KinesisFirehoseDestination.Deserialize(d)
+		case schemas.EventDestination_MatchingEventTypes:
+			return deserializeEventTypes(d, schemas.EventDestination_MatchingEventTypes, &v.MatchingEventTypes)
+		case schemas.EventDestination_Name:
+			v.Name = new(string)
+			return d.ReadString(schemas.EventDestination_Name, v.Name)
+		case schemas.EventDestination_SNSDestination:
+			v.SNSDestination = &SNSDestination{}
+			return v.SNSDestination.Deserialize(d)
+		}
+		return nil
+	})
+}
+
 // Additional X-headers to include in the Delivery Status Notification (DSN) when
-// an email that Amazon SES receives on your behalf bounces. For information about
-// receiving email through Amazon SES, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email.html).
+// an email that Amazon SES receives on your behalf bounces.
+//
+// For information about receiving email through Amazon SES, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email.html
 type ExtensionField struct {
 
 	// The name of the header to add. Must be between 1 and 50 characters, inclusive,
@@ -430,13 +1034,41 @@ type ExtensionField struct {
 	// This member is required.
 	Name *string
 
-	// The value of the header to add. Must be less than 2048 characters, and must not
-	// contain newline characters ("\r" or "\n").
+	// The value of the header to add. Must contain 2048 characters or fewer, and must
+	// not contain newline characters ("\r" or "\n").
 	//
 	// This member is required.
 	Value *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *ExtensionField) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ExtensionField)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ExtensionField) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Name != nil {
+		s.WriteString(schemas.ExtensionField_Name, *v.Name)
+	}
+	if v.Value != nil {
+		s.WriteString(schemas.ExtensionField_Value, *v.Value)
+	}
+}
+func (v *ExtensionField) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ExtensionField, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ExtensionField_Name:
+			v.Name = new(string)
+			return d.ReadString(schemas.ExtensionField_Name, v.Name)
+		case schemas.ExtensionField_Value:
+			v.Value = new(string)
+			return d.ReadString(schemas.ExtensionField_Value, v.Value)
+		}
+		return nil
+	})
 }
 
 // Represents the DKIM attributes of a verified email address or a domain.
@@ -461,12 +1093,48 @@ type IdentityDkimAttributes struct {
 	// updated your DNS records. This detection process might take up to 72 hours.
 	// After successful detection, Amazon SES is able to DKIM-sign email originating
 	// from that domain. (This only applies to domain identities, not email address
-	// identities.) For more information about creating DNS records using DKIM tokens,
-	// see the Amazon SES Developer Guide
-	// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/easy-dkim.html).
+	// identities.)
+	//
+	// For more information about creating DNS records using DKIM tokens, see the [Amazon SES Developer Guide].
+	//
+	// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim-easy.html
 	DkimTokens []string
 
 	noSmithyDocumentSerde
+}
+
+func (v *IdentityDkimAttributes) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.IdentityDkimAttributes)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *IdentityDkimAttributes) SerializeMembers(s smithy.ShapeSerializer) {
+	s.WriteBool(schemas.IdentityDkimAttributes_DkimEnabled, v.DkimEnabled)
+	if v.DkimTokens != nil {
+		serializeVerificationTokenList(s, schemas.IdentityDkimAttributes_DkimTokens, v.DkimTokens)
+	}
+	if v.DkimVerificationStatus != "" {
+		s.WriteString(schemas.IdentityDkimAttributes_DkimVerificationStatus, string(v.DkimVerificationStatus))
+	}
+}
+func (v *IdentityDkimAttributes) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.IdentityDkimAttributes, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.IdentityDkimAttributes_DkimEnabled:
+			return d.ReadBool(schemas.IdentityDkimAttributes_DkimEnabled, &v.DkimEnabled)
+		case schemas.IdentityDkimAttributes_DkimTokens:
+			return deserializeVerificationTokenList(d, schemas.IdentityDkimAttributes_DkimTokens, &v.DkimTokens)
+		case schemas.IdentityDkimAttributes_DkimVerificationStatus:
+			var ev string
+			if err := d.ReadString(schemas.IdentityDkimAttributes_DkimVerificationStatus, &ev); err != nil {
+				return err
+			}
+			v.DkimVerificationStatus = VerificationStatus(ev)
+			return nil
+		}
+		return nil
+	})
 }
 
 // Represents the custom MAIL FROM domain attributes of a verified identity (email
@@ -478,9 +1146,10 @@ type IdentityMailFromDomainAttributes struct {
 	// Amazon SES cannot read the required MX record, it uses amazonses.com (or a
 	// subdomain of that) as the MAIL FROM domain. A value of RejectMessage indicates
 	// that if Amazon SES cannot read the required MX record, Amazon SES returns a
-	// MailFromDomainNotVerified error and does not send the email. The custom MAIL
-	// FROM setup states that result in this behavior are Pending, Failed, and
-	// TemporaryFailure.
+	// MailFromDomainNotVerified error and does not send the email.
+	//
+	// The custom MAIL FROM setup states that result in this behavior are Pending ,
+	// Failed , and TemporaryFailure .
 	//
 	// This member is required.
 	BehaviorOnMXFailure BehaviorOnMXFailure
@@ -491,15 +1160,57 @@ type IdentityMailFromDomainAttributes struct {
 	MailFromDomain *string
 
 	// The state that indicates whether Amazon SES has successfully read the MX record
-	// required for custom MAIL FROM domain setup. If the state is Success, Amazon SES
+	// required for custom MAIL FROM domain setup. If the state is Success , Amazon SES
 	// uses the specified custom MAIL FROM domain when the verified identity sends an
 	// email. All other states indicate that Amazon SES takes the action described by
-	// BehaviorOnMXFailure.
+	// BehaviorOnMXFailure .
 	//
 	// This member is required.
 	MailFromDomainStatus CustomMailFromStatus
 
 	noSmithyDocumentSerde
+}
+
+func (v *IdentityMailFromDomainAttributes) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.IdentityMailFromDomainAttributes)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *IdentityMailFromDomainAttributes) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.BehaviorOnMXFailure != "" {
+		s.WriteString(schemas.IdentityMailFromDomainAttributes_BehaviorOnMXFailure, string(v.BehaviorOnMXFailure))
+	}
+	if v.MailFromDomain != nil {
+		s.WriteString(schemas.IdentityMailFromDomainAttributes_MailFromDomain, *v.MailFromDomain)
+	}
+	if v.MailFromDomainStatus != "" {
+		s.WriteString(schemas.IdentityMailFromDomainAttributes_MailFromDomainStatus, string(v.MailFromDomainStatus))
+	}
+}
+func (v *IdentityMailFromDomainAttributes) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.IdentityMailFromDomainAttributes, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.IdentityMailFromDomainAttributes_BehaviorOnMXFailure:
+			var ev string
+			if err := d.ReadString(schemas.IdentityMailFromDomainAttributes_BehaviorOnMXFailure, &ev); err != nil {
+				return err
+			}
+			v.BehaviorOnMXFailure = BehaviorOnMXFailure(ev)
+			return nil
+		case schemas.IdentityMailFromDomainAttributes_MailFromDomain:
+			v.MailFromDomain = new(string)
+			return d.ReadString(schemas.IdentityMailFromDomainAttributes_MailFromDomain, v.MailFromDomain)
+		case schemas.IdentityMailFromDomainAttributes_MailFromDomainStatus:
+			var ev string
+			if err := d.ReadString(schemas.IdentityMailFromDomainAttributes_MailFromDomainStatus, &ev); err != nil {
+				return err
+			}
+			v.MailFromDomainStatus = CustomMailFromStatus(ev)
+			return nil
+		}
+		return nil
+	})
 }
 
 // Represents the notification attributes of an identity, including whether an
@@ -508,52 +1219,104 @@ type IdentityMailFromDomainAttributes struct {
 // forwarding is enabled for bounce and complaint notifications.
 type IdentityNotificationAttributes struct {
 
-	// The Amazon Resource Name (ARN) of the Amazon SNS topic where Amazon SES will
-	// publish bounce notifications.
+	// The Amazon Resource Name (ARN) of the Amazon SNS topic where Amazon SES
+	// publishes bounce notifications.
 	//
 	// This member is required.
 	BounceTopic *string
 
-	// The Amazon Resource Name (ARN) of the Amazon SNS topic where Amazon SES will
-	// publish complaint notifications.
+	// The Amazon Resource Name (ARN) of the Amazon SNS topic where Amazon SES
+	// publishes complaint notifications.
 	//
 	// This member is required.
 	ComplaintTopic *string
 
-	// The Amazon Resource Name (ARN) of the Amazon SNS topic where Amazon SES will
-	// publish delivery notifications.
+	// The Amazon Resource Name (ARN) of the Amazon SNS topic where Amazon SES
+	// publishes delivery notifications.
 	//
 	// This member is required.
 	DeliveryTopic *string
 
-	// Describes whether Amazon SES will forward bounce and complaint notifications as
-	// email. true indicates that Amazon SES will forward bounce and complaint
+	// Describes whether Amazon SES forwards bounce and complaint notifications as
+	// email. true indicates that Amazon SES forwards bounce and complaint
 	// notifications as email, while false indicates that bounce and complaint
-	// notifications will be published only to the specified bounce and complaint
-	// Amazon SNS topics.
+	// notifications are published only to the specified bounce and complaint Amazon
+	// SNS topics.
 	//
 	// This member is required.
 	ForwardingEnabled bool
 
 	// Describes whether Amazon SES includes the original email headers in Amazon SNS
-	// notifications of type Bounce. A value of true specifies that Amazon SES will
-	// include headers in bounce notifications, and a value of false specifies that
-	// Amazon SES will not include headers in bounce notifications.
+	// notifications of type Bounce . A value of true specifies that Amazon SES
+	// includes headers in bounce notifications, and a value of false specifies that
+	// Amazon SES does not include headers in bounce notifications.
 	HeadersInBounceNotificationsEnabled bool
 
 	// Describes whether Amazon SES includes the original email headers in Amazon SNS
-	// notifications of type Complaint. A value of true specifies that Amazon SES will
-	// include headers in complaint notifications, and a value of false specifies that
-	// Amazon SES will not include headers in complaint notifications.
+	// notifications of type Complaint . A value of true specifies that Amazon SES
+	// includes headers in complaint notifications, and a value of false specifies
+	// that Amazon SES does not include headers in complaint notifications.
 	HeadersInComplaintNotificationsEnabled bool
 
 	// Describes whether Amazon SES includes the original email headers in Amazon SNS
-	// notifications of type Delivery. A value of true specifies that Amazon SES will
-	// include headers in delivery notifications, and a value of false specifies that
-	// Amazon SES will not include headers in delivery notifications.
+	// notifications of type Delivery . A value of true specifies that Amazon SES
+	// includes headers in delivery notifications, and a value of false specifies that
+	// Amazon SES does not include headers in delivery notifications.
 	HeadersInDeliveryNotificationsEnabled bool
 
 	noSmithyDocumentSerde
+}
+
+func (v *IdentityNotificationAttributes) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.IdentityNotificationAttributes)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *IdentityNotificationAttributes) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.BounceTopic != nil {
+		s.WriteString(schemas.IdentityNotificationAttributes_BounceTopic, *v.BounceTopic)
+	}
+	if v.ComplaintTopic != nil {
+		s.WriteString(schemas.IdentityNotificationAttributes_ComplaintTopic, *v.ComplaintTopic)
+	}
+	if v.DeliveryTopic != nil {
+		s.WriteString(schemas.IdentityNotificationAttributes_DeliveryTopic, *v.DeliveryTopic)
+	}
+	s.WriteBool(schemas.IdentityNotificationAttributes_ForwardingEnabled, v.ForwardingEnabled)
+	if v.HeadersInBounceNotificationsEnabled != false {
+		s.WriteBool(schemas.IdentityNotificationAttributes_HeadersInBounceNotificationsEnabled, v.HeadersInBounceNotificationsEnabled)
+	}
+	if v.HeadersInComplaintNotificationsEnabled != false {
+		s.WriteBool(schemas.IdentityNotificationAttributes_HeadersInComplaintNotificationsEnabled, v.HeadersInComplaintNotificationsEnabled)
+	}
+	if v.HeadersInDeliveryNotificationsEnabled != false {
+		s.WriteBool(schemas.IdentityNotificationAttributes_HeadersInDeliveryNotificationsEnabled, v.HeadersInDeliveryNotificationsEnabled)
+	}
+}
+func (v *IdentityNotificationAttributes) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.IdentityNotificationAttributes, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.IdentityNotificationAttributes_BounceTopic:
+			v.BounceTopic = new(string)
+			return d.ReadString(schemas.IdentityNotificationAttributes_BounceTopic, v.BounceTopic)
+		case schemas.IdentityNotificationAttributes_ComplaintTopic:
+			v.ComplaintTopic = new(string)
+			return d.ReadString(schemas.IdentityNotificationAttributes_ComplaintTopic, v.ComplaintTopic)
+		case schemas.IdentityNotificationAttributes_DeliveryTopic:
+			v.DeliveryTopic = new(string)
+			return d.ReadString(schemas.IdentityNotificationAttributes_DeliveryTopic, v.DeliveryTopic)
+		case schemas.IdentityNotificationAttributes_ForwardingEnabled:
+			return d.ReadBool(schemas.IdentityNotificationAttributes_ForwardingEnabled, &v.ForwardingEnabled)
+		case schemas.IdentityNotificationAttributes_HeadersInBounceNotificationsEnabled:
+			return d.ReadBool(schemas.IdentityNotificationAttributes_HeadersInBounceNotificationsEnabled, &v.HeadersInBounceNotificationsEnabled)
+		case schemas.IdentityNotificationAttributes_HeadersInComplaintNotificationsEnabled:
+			return d.ReadBool(schemas.IdentityNotificationAttributes_HeadersInComplaintNotificationsEnabled, &v.HeadersInComplaintNotificationsEnabled)
+		case schemas.IdentityNotificationAttributes_HeadersInDeliveryNotificationsEnabled:
+			return d.ReadBool(schemas.IdentityNotificationAttributes_HeadersInDeliveryNotificationsEnabled, &v.HeadersInDeliveryNotificationsEnabled)
+		}
+		return nil
+	})
 }
 
 // Represents the verification attributes of a single identity.
@@ -571,12 +1334,46 @@ type IdentityVerificationAttributes struct {
 	noSmithyDocumentSerde
 }
 
+func (v *IdentityVerificationAttributes) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.IdentityVerificationAttributes)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *IdentityVerificationAttributes) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.VerificationStatus != "" {
+		s.WriteString(schemas.IdentityVerificationAttributes_VerificationStatus, string(v.VerificationStatus))
+	}
+	if v.VerificationToken != nil {
+		s.WriteString(schemas.IdentityVerificationAttributes_VerificationToken, *v.VerificationToken)
+	}
+}
+func (v *IdentityVerificationAttributes) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.IdentityVerificationAttributes, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.IdentityVerificationAttributes_VerificationStatus:
+			var ev string
+			if err := d.ReadString(schemas.IdentityVerificationAttributes_VerificationStatus, &ev); err != nil {
+				return err
+			}
+			v.VerificationStatus = VerificationStatus(ev)
+			return nil
+		case schemas.IdentityVerificationAttributes_VerificationToken:
+			v.VerificationToken = new(string)
+			return d.ReadString(schemas.IdentityVerificationAttributes_VerificationToken, v.VerificationToken)
+		}
+		return nil
+	})
+}
+
 // Contains the delivery stream ARN and the IAM role ARN associated with an Amazon
-// Kinesis Firehose event destination. Event destinations, such as Amazon Kinesis
-// Firehose, are associated with configuration sets, which enable you to publish
-// email sending events. For information about using configuration sets, see the
-// Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html).
+// Kinesis Firehose event destination.
+//
+// Event destinations, such as Amazon Kinesis Firehose, are associated with
+// configuration sets, which enable you to publish email sending events. For
+// information about using configuration sets, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity.html
 type KinesisFirehoseDestination struct {
 
 	// The ARN of the Amazon Kinesis Firehose stream that email sending events should
@@ -585,8 +1382,8 @@ type KinesisFirehoseDestination struct {
 	// This member is required.
 	DeliveryStreamARN *string
 
-	// The ARN of the IAM role under which Amazon SES publishes email sending events to
-	// the Amazon Kinesis Firehose stream.
+	// The ARN of the IAM role under which Amazon SES publishes email sending events
+	// to the Amazon Kinesis Firehose stream.
 	//
 	// This member is required.
 	IAMRoleARN *string
@@ -594,45 +1391,121 @@ type KinesisFirehoseDestination struct {
 	noSmithyDocumentSerde
 }
 
-// When included in a receipt rule, this action calls an AWS Lambda function and,
-// optionally, publishes a notification to Amazon Simple Notification Service
-// (Amazon SNS). To enable Amazon SES to call your AWS Lambda function or to
+func (v *KinesisFirehoseDestination) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.KinesisFirehoseDestination)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *KinesisFirehoseDestination) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.DeliveryStreamARN != nil {
+		s.WriteString(schemas.KinesisFirehoseDestination_DeliveryStreamARN, *v.DeliveryStreamARN)
+	}
+	if v.IAMRoleARN != nil {
+		s.WriteString(schemas.KinesisFirehoseDestination_IAMRoleARN, *v.IAMRoleARN)
+	}
+}
+func (v *KinesisFirehoseDestination) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.KinesisFirehoseDestination, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.KinesisFirehoseDestination_DeliveryStreamARN:
+			v.DeliveryStreamARN = new(string)
+			return d.ReadString(schemas.KinesisFirehoseDestination_DeliveryStreamARN, v.DeliveryStreamARN)
+		case schemas.KinesisFirehoseDestination_IAMRoleARN:
+			v.IAMRoleARN = new(string)
+			return d.ReadString(schemas.KinesisFirehoseDestination_IAMRoleARN, v.IAMRoleARN)
+		}
+		return nil
+	})
+}
+
+// When included in a receipt rule, this action calls an Amazon Web Services
+// Lambda function and, optionally, publishes a notification to Amazon Simple
+// Notification Service (Amazon SNS).
+//
+// To enable Amazon SES to call your Amazon Web Services Lambda function or to
 // publish to an Amazon SNS topic of another account, Amazon SES must have
 // permission to access those resources. For information about giving permissions,
-// see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-permissions.html).
-// For information about using AWS Lambda actions in receipt rules, see the Amazon
-// SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-action-lambda.html).
+// see the [Amazon SES Developer Guide].
+//
+// For information about using Amazon Web Services Lambda actions in receipt
+// rules, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-action-lambda.html
 type LambdaAction struct {
 
-	// The Amazon Resource Name (ARN) of the AWS Lambda function. An example of an AWS
-	// Lambda function ARN is arn:aws:lambda:us-west-2:account-id:function:MyFunction.
-	// For more information about AWS Lambda, see the AWS Lambda Developer Guide
-	// (https://docs.aws.amazon.com/lambda/latest/dg/welcome.html).
+	// The Amazon Resource Name (ARN) of the Amazon Web Services Lambda function. An
+	// example of an Amazon Web Services Lambda function ARN is
+	// arn:aws:lambda:us-west-2:account-id:function:MyFunction . For more information
+	// about Amazon Web Services Lambda, see the [Amazon Web Services Lambda Developer Guide].
+	//
+	// [Amazon Web Services Lambda Developer Guide]: https://docs.aws.amazon.com/lambda/latest/dg/welcome.html
 	//
 	// This member is required.
 	FunctionArn *string
 
-	// The invocation type of the AWS Lambda function. An invocation type of
-	// RequestResponse means that the execution of the function will immediately result
-	// in a response, and a value of Event means that the function will be invoked
-	// asynchronously. The default value is Event. For information about AWS Lambda
-	// invocation types, see the AWS Lambda Developer Guide
-	// (https://docs.aws.amazon.com/lambda/latest/dg/API_Invoke.html). There is a
-	// 30-second timeout on RequestResponse invocations. You should use Event
-	// invocation in most cases. Use RequestResponse only when you want to make a mail
-	// flow decision, such as whether to stop the receipt rule or the receipt rule set.
+	// The invocation type of the Amazon Web Services Lambda function. An invocation
+	// type of RequestResponse means that the execution of the function immediately
+	// results in a response, and a value of Event means that the function is invoked
+	// asynchronously. The default value is Event . For information about Amazon Web
+	// Services Lambda invocation types, see the [Amazon Web Services Lambda Developer Guide].
+	//
+	// There is a 30-second timeout on RequestResponse invocations. You should use
+	// Event invocation in most cases. Use RequestResponse only to make a mail flow
+	// decision, such as whether to stop the receipt rule or the receipt rule set.
+	//
+	// [Amazon Web Services Lambda Developer Guide]: https://docs.aws.amazon.com/lambda/latest/dg/API_Invoke.html
 	InvocationType InvocationType
 
-	// The Amazon Resource Name (ARN) of the Amazon SNS topic to notify when the Lambda
-	// action is taken. An example of an Amazon SNS topic ARN is
-	// arn:aws:sns:us-west-2:123456789012:MyTopic. For more information about Amazon
-	// SNS topics, see the Amazon SNS Developer Guide
-	// (https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html).
+	// The Amazon Resource Name (ARN) of the Amazon SNS topic to notify when the
+	// Lambda action is executed. You can find the ARN of a topic by using the [ListTopics]
+	// operation in Amazon SNS.
+	//
+	// For more information about Amazon SNS topics, see the [Amazon SNS Developer Guide].
+	//
+	// [ListTopics]: https://docs.aws.amazon.com/sns/latest/api/API_ListTopics.html
+	// [Amazon SNS Developer Guide]: https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html
 	TopicArn *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *LambdaAction) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.LambdaAction)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *LambdaAction) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.FunctionArn != nil {
+		s.WriteString(schemas.LambdaAction_FunctionArn, *v.FunctionArn)
+	}
+	if v.InvocationType != "" {
+		s.WriteString(schemas.LambdaAction_InvocationType, string(v.InvocationType))
+	}
+	if v.TopicArn != nil {
+		s.WriteString(schemas.LambdaAction_TopicArn, *v.TopicArn)
+	}
+}
+func (v *LambdaAction) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.LambdaAction, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.LambdaAction_FunctionArn:
+			v.FunctionArn = new(string)
+			return d.ReadString(schemas.LambdaAction_FunctionArn, v.FunctionArn)
+		case schemas.LambdaAction_InvocationType:
+			var ev string
+			if err := d.ReadString(schemas.LambdaAction_InvocationType, &ev); err != nil {
+				return err
+			}
+			v.InvocationType = InvocationType(ev)
+			return nil
+		case schemas.LambdaAction_TopicArn:
+			v.TopicArn = new(string)
+			return d.ReadString(schemas.LambdaAction_TopicArn, v.TopicArn)
+		}
+		return nil
+	})
 }
 
 // Represents the message to be sent, composed of a subject and a body.
@@ -643,7 +1516,7 @@ type Message struct {
 	// This member is required.
 	Body *Body
 
-	// The subject of the message: A short summary of the content, which will appear in
+	// The subject of the message: A short summary of the content, which appears in
 	// the recipient's inbox.
 	//
 	// This member is required.
@@ -652,21 +1525,59 @@ type Message struct {
 	noSmithyDocumentSerde
 }
 
-// Message-related information to include in the Delivery Status Notification (DSN)
-// when an email that Amazon SES receives on your behalf bounces. For information
-// about receiving email through Amazon SES, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email.html).
+func (v *Message) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Message)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Message) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Body != nil {
+		s.WriteStruct(schemas.Message_Body)
+		v.Body.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.Subject != nil {
+		s.WriteStruct(schemas.Message_Subject)
+		v.Subject.SerializeMembers(s)
+		s.CloseStruct()
+	}
+}
+func (v *Message) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Message, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Message_Body:
+			v.Body = &Body{}
+			return v.Body.Deserialize(d)
+		case schemas.Message_Subject:
+			v.Subject = &Content{}
+			return v.Subject.Deserialize(d)
+		}
+		return nil
+	})
+}
+
+// Message-related information to include in the Delivery Status Notification
+// (DSN) when an email that Amazon SES receives on your behalf bounces.
+//
+// For information about receiving email through Amazon SES, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email.html
 type MessageDsn struct {
 
 	// The reporting MTA that attempted to deliver the message, formatted as specified
-	// in RFC 3464 (https://tools.ietf.org/html/rfc3464) (mta-name-type; mta-name). The
-	// default value is dns; inbound-smtp.[region].amazonaws.com.
+	// in [RFC 3464]( mta-name-type; mta-name ). The default value is dns;
+	// inbound-smtp.[region].amazonaws.com .
+	//
+	// [RFC 3464]: https://tools.ietf.org/html/rfc3464
 	//
 	// This member is required.
 	ReportingMta *string
 
-	// When the message was received by the reporting mail transfer agent (MTA), in RFC
-	// 822 (https://www.ietf.org/rfc/rfc0822.txt) date-time format.
+	// When the message was received by the reporting mail transfer agent (MTA), in [RFC 822]
+	// date-time format.
+	//
+	// [RFC 822]: https://www.ietf.org/rfc/rfc0822.txt
 	ArrivalDate *time.Time
 
 	// Additional X-headers to include in the DSN.
@@ -675,31 +1586,64 @@ type MessageDsn struct {
 	noSmithyDocumentSerde
 }
 
+func (v *MessageDsn) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.MessageDsn)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *MessageDsn) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.ArrivalDate != nil {
+		s.WriteTime(schemas.MessageDsn_ArrivalDate, *v.ArrivalDate)
+	}
+	if v.ExtensionFields != nil {
+		serializeExtensionFieldList(s, schemas.MessageDsn_ExtensionFields, v.ExtensionFields)
+	}
+	if v.ReportingMta != nil {
+		s.WriteString(schemas.MessageDsn_ReportingMta, *v.ReportingMta)
+	}
+}
+func (v *MessageDsn) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.MessageDsn, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.MessageDsn_ArrivalDate:
+			v.ArrivalDate = new(time.Time)
+			return d.ReadTime(schemas.MessageDsn_ArrivalDate, v.ArrivalDate)
+		case schemas.MessageDsn_ExtensionFields:
+			return deserializeExtensionFieldList(d, schemas.MessageDsn_ExtensionFields, &v.ExtensionFields)
+		case schemas.MessageDsn_ReportingMta:
+			v.ReportingMta = new(string)
+			return d.ReadString(schemas.MessageDsn_ReportingMta, v.ReportingMta)
+		}
+		return nil
+	})
+}
+
 // Contains the name and value of a tag that you can provide to SendEmail or
-// SendRawEmail to apply to an email. Message tags, which you use with
-// configuration sets, enable you to publish email sending events. For information
-// about using configuration sets, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html).
+// SendRawEmail to apply to an email.
+//
+// Message tags, which you use with configuration sets, enable you to publish
+// email sending events. For information about using configuration sets, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity.html
 type MessageTag struct {
 
-	// The name of the tag. The name must:
+	// The name of the tag. The name must meet the following requirements:
 	//
-	// * This value can only contain ASCII letters
-	// (a-z, A-Z), numbers (0-9), underscores (_), or dashes (-).
+	//   - Contain only ASCII letters (a-z, A-Z), numbers (0-9), underscores (_), or
+	//   dashes (-).
 	//
-	// * Contain less than
-	// 256 characters.
+	//   - Contain 256 characters or fewer.
 	//
 	// This member is required.
 	Name *string
 
-	// The value of the tag. The value must:
+	// The value of the tag. The value must meet the following requirements:
 	//
-	// * This value can only contain ASCII
-	// letters (a-z, A-Z), numbers (0-9), underscores (_), or dashes (-).
+	//   - Contain only ASCII letters (a-z, A-Z), numbers (0-9), underscores (_), or
+	//   dashes (-).
 	//
-	// * Contain
-	// less than 256 characters.
+	//   - Contain 256 characters or fewer.
 	//
 	// This member is required.
 	Value *string
@@ -707,22 +1651,56 @@ type MessageTag struct {
 	noSmithyDocumentSerde
 }
 
+func (v *MessageTag) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.MessageTag)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *MessageTag) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Name != nil {
+		s.WriteString(schemas.MessageTag_Name, *v.Name)
+	}
+	if v.Value != nil {
+		s.WriteString(schemas.MessageTag_Value, *v.Value)
+	}
+}
+func (v *MessageTag) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.MessageTag, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.MessageTag_Name:
+			v.Name = new(string)
+			return d.ReadString(schemas.MessageTag_Name, v.Name)
+		case schemas.MessageTag_Value:
+			v.Value = new(string)
+			return d.ReadString(schemas.MessageTag_Value, v.Value)
+		}
+		return nil
+	})
+}
+
 // Represents the raw data of the message.
 type RawMessage struct {
 
 	// The raw data of the message. This data needs to base64-encoded if you are
 	// accessing Amazon SES directly through the HTTPS interface. If you are accessing
-	// Amazon SES using an AWS SDK, the SDK takes care of the base 64-encoding for you.
-	// In all cases, the client must ensure that the message format complies with
-	// Internet email standards regarding email header fields, MIME types, and MIME
-	// encoding. The To:, CC:, and BCC: headers in the raw message can contain a group
-	// list. If you are using SendRawEmail with sending authorization, you can include
+	// Amazon SES using an Amazon Web Services SDK, the SDK takes care of the base
+	// 64-encoding for you. In all cases, the client must ensure that the message
+	// format complies with Internet email standards regarding email header fields,
+	// MIME types, and MIME encoding.
+	//
+	// The To:, CC:, and BCC: headers in the raw message can contain a group list.
+	//
+	// If you are using SendRawEmail with sending authorization, you can include
 	// X-headers in the raw message to specify the "Source," "From," and "Return-Path"
-	// addresses. For more information, see the documentation for SendRawEmail. Do not
-	// include these X-headers in the DKIM signature, because they are removed by
-	// Amazon SES before sending the email. For more information, go to the Amazon SES
-	// Developer Guide
-	// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/send-email-raw.html).
+	// addresses. For more information, see the documentation for SendRawEmail .
+	//
+	// Do not include these X-headers in the DKIM signature, because they are removed
+	// by Amazon SES before sending the email.
+	//
+	// For more information, go to the [Amazon SES Developer Guide].
+	//
+	// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/send-email-raw.html
 	//
 	// This member is required.
 	Data []byte
@@ -730,11 +1708,34 @@ type RawMessage struct {
 	noSmithyDocumentSerde
 }
 
-// An action that Amazon SES can take when it receives an email on behalf of one or
-// more email addresses or domains that you own. An instance of this data type can
-// represent only one action. For information about setting up receipt rules, see
-// the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-receipt-rules.html).
+func (v *RawMessage) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RawMessage)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *RawMessage) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Data != nil {
+		s.WriteBlob(schemas.RawMessage_Data, v.Data)
+	}
+}
+func (v *RawMessage) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RawMessage, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RawMessage_Data:
+			return d.ReadBlob(schemas.RawMessage_Data, &v.Data)
+		}
+		return nil
+	})
+}
+
+// An action that Amazon SES can take when it receives an email on behalf of one
+// or more email addresses or domains that you own. An instance of this data type
+// can represent only one action.
+//
+// For information about setting up receipt rules, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-receipt-rules-console-walkthrough.html
 type ReceiptAction struct {
 
 	// Adds a header to the received email.
@@ -745,8 +1746,12 @@ type ReceiptAction struct {
 	// (Amazon SNS).
 	BounceAction *BounceAction
 
-	// Calls an AWS Lambda function, and optionally, publishes a notification to Amazon
-	// SNS.
+	// Parses the received message and starts an email contact in Amazon Connect on
+	// your behalf.
+	ConnectAction *ConnectAction
+
+	// Calls an Amazon Web Services Lambda function, and optionally, publishes a
+	// notification to Amazon SNS.
 	LambdaAction *LambdaAction
 
 	// Saves the received message to an Amazon Simple Storage Service (Amazon S3)
@@ -760,17 +1765,99 @@ type ReceiptAction struct {
 	// notification to Amazon SNS.
 	StopAction *StopAction
 
-	// Calls Amazon WorkMail and, optionally, publishes a notification to Amazon Amazon
-	// SNS.
+	// Calls Amazon WorkMail and, optionally, publishes a notification to Amazon
+	// Amazon SNS.
 	WorkmailAction *WorkmailAction
 
 	noSmithyDocumentSerde
 }
 
+func (v *ReceiptAction) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ReceiptAction)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ReceiptAction) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.AddHeaderAction != nil {
+		s.WriteStruct(schemas.ReceiptAction_AddHeaderAction)
+		v.AddHeaderAction.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.BounceAction != nil {
+		s.WriteStruct(schemas.ReceiptAction_BounceAction)
+		v.BounceAction.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.ConnectAction != nil {
+		s.WriteStruct(schemas.ReceiptAction_ConnectAction)
+		v.ConnectAction.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.LambdaAction != nil {
+		s.WriteStruct(schemas.ReceiptAction_LambdaAction)
+		v.LambdaAction.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.S3Action != nil {
+		s.WriteStruct(schemas.ReceiptAction_S3Action)
+		v.S3Action.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.SNSAction != nil {
+		s.WriteStruct(schemas.ReceiptAction_SNSAction)
+		v.SNSAction.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.StopAction != nil {
+		s.WriteStruct(schemas.ReceiptAction_StopAction)
+		v.StopAction.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.WorkmailAction != nil {
+		s.WriteStruct(schemas.ReceiptAction_WorkmailAction)
+		v.WorkmailAction.SerializeMembers(s)
+		s.CloseStruct()
+	}
+}
+func (v *ReceiptAction) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ReceiptAction, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ReceiptAction_AddHeaderAction:
+			v.AddHeaderAction = &AddHeaderAction{}
+			return v.AddHeaderAction.Deserialize(d)
+		case schemas.ReceiptAction_BounceAction:
+			v.BounceAction = &BounceAction{}
+			return v.BounceAction.Deserialize(d)
+		case schemas.ReceiptAction_ConnectAction:
+			v.ConnectAction = &ConnectAction{}
+			return v.ConnectAction.Deserialize(d)
+		case schemas.ReceiptAction_LambdaAction:
+			v.LambdaAction = &LambdaAction{}
+			return v.LambdaAction.Deserialize(d)
+		case schemas.ReceiptAction_S3Action:
+			v.S3Action = &S3Action{}
+			return v.S3Action.Deserialize(d)
+		case schemas.ReceiptAction_SNSAction:
+			v.SNSAction = &SNSAction{}
+			return v.SNSAction.Deserialize(d)
+		case schemas.ReceiptAction_StopAction:
+			v.StopAction = &StopAction{}
+			return v.StopAction.Deserialize(d)
+		case schemas.ReceiptAction_WorkmailAction:
+			v.WorkmailAction = &WorkmailAction{}
+			return v.WorkmailAction.Deserialize(d)
+		}
+		return nil
+	})
+}
+
 // A receipt IP address filter enables you to specify whether to accept or reject
-// mail originating from an IP address or range of IP addresses. For information
-// about setting up IP address filters, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-ip-filters.html).
+// mail originating from an IP address or range of IP addresses.
+//
+// For information about setting up IP address filters, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-ip-filtering-console-walkthrough.html
 type ReceiptFilter struct {
 
 	// A structure that provides the IP addresses to block or allow, and whether to
@@ -779,15 +1866,15 @@ type ReceiptFilter struct {
 	// This member is required.
 	IpFilter *ReceiptIpFilter
 
-	// The name of the IP address filter. The name must:
+	// The name of the IP address filter. The name must meet the following
+	// requirements:
 	//
-	// * This value can only contain
-	// ASCII letters (a-z, A-Z), numbers (0-9), underscores (_), or dashes (-).
+	//   - Contain only ASCII letters (a-z, A-Z), numbers (0-9), underscores (_), or
+	//   dashes (-).
 	//
-	// *
-	// Start and end with a letter or number.
+	//   - Start and end with a letter or number.
 	//
-	// * Contain less than 64 characters.
+	//   - Contain 64 characters or fewer.
 	//
 	// This member is required.
 	Name *string
@@ -795,17 +1882,50 @@ type ReceiptFilter struct {
 	noSmithyDocumentSerde
 }
 
+func (v *ReceiptFilter) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ReceiptFilter)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ReceiptFilter) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.IpFilter != nil {
+		s.WriteStruct(schemas.ReceiptFilter_IpFilter)
+		v.IpFilter.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.Name != nil {
+		s.WriteString(schemas.ReceiptFilter_Name, *v.Name)
+	}
+}
+func (v *ReceiptFilter) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ReceiptFilter, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ReceiptFilter_IpFilter:
+			v.IpFilter = &ReceiptIpFilter{}
+			return v.IpFilter.Deserialize(d)
+		case schemas.ReceiptFilter_Name:
+			v.Name = new(string)
+			return d.ReadString(schemas.ReceiptFilter_Name, v.Name)
+		}
+		return nil
+	})
+}
+
 // A receipt IP address filter enables you to specify whether to accept or reject
-// mail originating from an IP address or range of IP addresses. For information
-// about setting up IP address filters, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-ip-filters.html).
+// mail originating from an IP address or range of IP addresses.
+//
+// For information about setting up IP address filters, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-ip-filtering-console-walkthrough.html
 type ReceiptIpFilter struct {
 
-	// A single IP address or a range of IP addresses that you want to block or allow,
-	// specified in Classless Inter-Domain Routing (CIDR) notation. An example of a
-	// single email address is 10.0.0.1. An example of a range of IP addresses is
-	// 10.0.0.1/24. For more information about CIDR notation, see RFC 2317
-	// (https://tools.ietf.org/html/rfc2317).
+	// A single IP address or a range of IP addresses to block or allow, specified in
+	// Classless Inter-Domain Routing (CIDR) notation. An example of a single email
+	// address is 10.0.0.1. An example of a range of IP addresses is 10.0.0.1/24. For
+	// more information about CIDR notation, see [RFC 2317].
+	//
+	// [RFC 2317]: https://tools.ietf.org/html/rfc2317
 	//
 	// This member is required.
 	Cidr *string
@@ -819,228 +1939,524 @@ type ReceiptIpFilter struct {
 	noSmithyDocumentSerde
 }
 
-// Receipt rules enable you to specify which actions Amazon SES should take when it
-// receives mail on behalf of one or more email addresses or domains that you own.
+func (v *ReceiptIpFilter) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ReceiptIpFilter)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ReceiptIpFilter) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Cidr != nil {
+		s.WriteString(schemas.ReceiptIpFilter_Cidr, *v.Cidr)
+	}
+	if v.Policy != "" {
+		s.WriteString(schemas.ReceiptIpFilter_Policy, string(v.Policy))
+	}
+}
+func (v *ReceiptIpFilter) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ReceiptIpFilter, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ReceiptIpFilter_Cidr:
+			v.Cidr = new(string)
+			return d.ReadString(schemas.ReceiptIpFilter_Cidr, v.Cidr)
+		case schemas.ReceiptIpFilter_Policy:
+			var ev string
+			if err := d.ReadString(schemas.ReceiptIpFilter_Policy, &ev); err != nil {
+				return err
+			}
+			v.Policy = ReceiptFilterPolicy(ev)
+			return nil
+		}
+		return nil
+	})
+}
+
+// Receipt rules enable you to specify which actions Amazon SES should take when
+// it receives mail on behalf of one or more email addresses or domains that you
+// own.
+//
 // Each receipt rule defines a set of email addresses or domains that it applies
 // to. If the email addresses or domains match at least one recipient address of
 // the message, Amazon SES executes all of the receipt rule's actions on the
-// message. For information about setting up receipt rules, see the Amazon SES
-// Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-receipt-rules.html).
+// message.
+//
+// For information about setting up receipt rules, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-receipt-rules-console-walkthrough.html
 type ReceiptRule struct {
 
-	// The name of the receipt rule. The name must:
+	// The name of the receipt rule. The name must meet the following requirements:
 	//
-	// * This value can only contain
-	// ASCII letters (a-z, A-Z), numbers (0-9), underscores (_), or dashes (-).
+	//   - Contain only ASCII letters (a-z, A-Z), numbers (0-9), underscores (_),
+	//   dashes (-), or periods (.).
 	//
-	// *
-	// Start and end with a letter or number.
+	//   - Start and end with a letter or number.
 	//
-	// * Contain less than 64 characters.
+	//   - Contain 64 characters or fewer.
 	//
 	// This member is required.
 	Name *string
 
-	// An ordered list of actions to perform on messages that match at least one of the
-	// recipient email addresses or domains specified in the receipt rule.
+	// An ordered list of actions to perform on messages that match at least one of
+	// the recipient email addresses or domains specified in the receipt rule.
 	Actions []ReceiptAction
 
-	// If true, the receipt rule is active. The default value is false.
+	// If true , the receipt rule is active. The default value is false .
 	Enabled bool
 
 	// The recipient domains and email addresses that the receipt rule applies to. If
-	// this field is not specified, this rule will match all recipients under all
-	// verified domains.
+	// this field is not specified, this rule matches all recipients on all verified
+	// domains.
 	Recipients []string
 
-	// If true, then messages that this receipt rule applies to are scanned for spam
-	// and viruses. The default value is false.
+	// If true , then messages that this receipt rule applies to are scanned for spam
+	// and viruses. The default value is false .
 	ScanEnabled bool
 
 	// Specifies whether Amazon SES should require that incoming email is delivered
 	// over a connection encrypted with Transport Layer Security (TLS). If this
-	// parameter is set to Require, Amazon SES will bounce emails that are not received
-	// over TLS. The default is Optional.
+	// parameter is set to Require , Amazon SES bounces emails that are not received
+	// over TLS. The default is Optional .
 	TlsPolicy TlsPolicy
 
 	noSmithyDocumentSerde
 }
 
-// Information about a receipt rule set. A receipt rule set is a collection of
-// rules that specify what Amazon SES should do with mail it receives on behalf of
-// your account's verified domains. For information about setting up receipt rule
-// sets, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-receipt-rule-set.html).
+func (v *ReceiptRule) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ReceiptRule)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ReceiptRule) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Actions != nil {
+		serializeReceiptActionsList(s, schemas.ReceiptRule_Actions, v.Actions)
+	}
+	if v.Enabled != false {
+		s.WriteBool(schemas.ReceiptRule_Enabled, v.Enabled)
+	}
+	if v.Name != nil {
+		s.WriteString(schemas.ReceiptRule_Name, *v.Name)
+	}
+	if v.Recipients != nil {
+		serializeRecipientsList(s, schemas.ReceiptRule_Recipients, v.Recipients)
+	}
+	if v.ScanEnabled != false {
+		s.WriteBool(schemas.ReceiptRule_ScanEnabled, v.ScanEnabled)
+	}
+	if v.TlsPolicy != "" {
+		s.WriteString(schemas.ReceiptRule_TlsPolicy, string(v.TlsPolicy))
+	}
+}
+func (v *ReceiptRule) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ReceiptRule, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ReceiptRule_Actions:
+			return deserializeReceiptActionsList(d, schemas.ReceiptRule_Actions, &v.Actions)
+		case schemas.ReceiptRule_Enabled:
+			return d.ReadBool(schemas.ReceiptRule_Enabled, &v.Enabled)
+		case schemas.ReceiptRule_Name:
+			v.Name = new(string)
+			return d.ReadString(schemas.ReceiptRule_Name, v.Name)
+		case schemas.ReceiptRule_Recipients:
+			return deserializeRecipientsList(d, schemas.ReceiptRule_Recipients, &v.Recipients)
+		case schemas.ReceiptRule_ScanEnabled:
+			return d.ReadBool(schemas.ReceiptRule_ScanEnabled, &v.ScanEnabled)
+		case schemas.ReceiptRule_TlsPolicy:
+			var ev string
+			if err := d.ReadString(schemas.ReceiptRule_TlsPolicy, &ev); err != nil {
+				return err
+			}
+			v.TlsPolicy = TlsPolicy(ev)
+			return nil
+		}
+		return nil
+	})
+}
+
+// Information about a receipt rule set.
+//
+// A receipt rule set is a collection of rules that specify what Amazon SES should
+// do with mail it receives on behalf of your account's verified domains.
+//
+// For information about setting up receipt rule sets, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-concepts.html#receiving-email-concepts-rules
 type ReceiptRuleSetMetadata struct {
 
 	// The date and time the receipt rule set was created.
 	CreatedTimestamp *time.Time
 
-	// The name of the receipt rule set. The name must:
+	// The name of the receipt rule set. The name must meet the following requirements:
 	//
-	// * This value can only contain
-	// ASCII letters (a-z, A-Z), numbers (0-9), underscores (_), or dashes (-).
+	//   - Contain only ASCII letters (a-z, A-Z), numbers (0-9), underscores (_), or
+	//   dashes (-).
 	//
-	// *
-	// Start and end with a letter or number.
+	//   - Start and end with a letter or number.
 	//
-	// * Contain less than 64 characters.
+	//   - Contain 64 characters or fewer.
 	Name *string
 
 	noSmithyDocumentSerde
 }
 
+func (v *ReceiptRuleSetMetadata) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ReceiptRuleSetMetadata)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ReceiptRuleSetMetadata) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.CreatedTimestamp != nil {
+		s.WriteTime(schemas.ReceiptRuleSetMetadata_CreatedTimestamp, *v.CreatedTimestamp)
+	}
+	if v.Name != nil {
+		s.WriteString(schemas.ReceiptRuleSetMetadata_Name, *v.Name)
+	}
+}
+func (v *ReceiptRuleSetMetadata) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ReceiptRuleSetMetadata, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ReceiptRuleSetMetadata_CreatedTimestamp:
+			v.CreatedTimestamp = new(time.Time)
+			return d.ReadTime(schemas.ReceiptRuleSetMetadata_CreatedTimestamp, v.CreatedTimestamp)
+		case schemas.ReceiptRuleSetMetadata_Name:
+			v.Name = new(string)
+			return d.ReadString(schemas.ReceiptRuleSetMetadata_Name, v.Name)
+		}
+		return nil
+	})
+}
+
 // Recipient-related information to include in the Delivery Status Notification
-// (DSN) when an email that Amazon SES receives on your behalf bounces. For
-// information about receiving email through Amazon SES, see the Amazon SES
-// Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email.html).
+// (DSN) when an email that Amazon SES receives on your behalf bounces.
+//
+// For information about receiving email through Amazon SES, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email.html
 type RecipientDsnFields struct {
 
 	// The action performed by the reporting mail transfer agent (MTA) as a result of
 	// its attempt to deliver the message to the recipient address. This is required by
-	// RFC 3464 (https://tools.ietf.org/html/rfc3464).
+	// [RFC 3464].
+	//
+	// [RFC 3464]: https://tools.ietf.org/html/rfc3464
 	//
 	// This member is required.
 	Action DsnAction
 
-	// The status code that indicates what went wrong. This is required by RFC 3464
-	// (https://tools.ietf.org/html/rfc3464).
+	// The status code that indicates what went wrong. This is required by [RFC 3464].
+	//
+	// [RFC 3464]: https://tools.ietf.org/html/rfc3464
 	//
 	// This member is required.
 	Status *string
 
 	// An extended explanation of what went wrong; this is usually an SMTP response.
-	// See RFC 3463 (https://tools.ietf.org/html/rfc3463) for the correct formatting of
-	// this parameter.
+	// See [RFC 3463]for the correct formatting of this parameter.
+	//
+	// [RFC 3463]: https://tools.ietf.org/html/rfc3463
 	DiagnosticCode *string
 
 	// Additional X-headers to include in the DSN.
 	ExtensionFields []ExtensionField
 
-	// The email address that the message was ultimately delivered to. This corresponds
-	// to the Final-Recipient in the DSN. If not specified, FinalRecipient will be set
-	// to the Recipient specified in the BouncedRecipientInfo structure. Either
+	// The email address that the message was ultimately delivered to. This
+	// corresponds to the Final-Recipient in the DSN. If not specified, FinalRecipient
+	// is set to the Recipient specified in the BouncedRecipientInfo structure. Either
 	// FinalRecipient or the recipient in BouncedRecipientInfo must be a recipient of
-	// the original bounced message. Do not prepend the FinalRecipient email address
-	// with rfc 822;, as described in RFC 3798 (https://tools.ietf.org/html/rfc3798).
+	// the original bounced message.
+	//
+	// Do not prepend the FinalRecipient email address with rfc 822; , as described in [RFC 3798]
+	// .
+	//
+	// [RFC 3798]: https://tools.ietf.org/html/rfc3798
 	FinalRecipient *string
 
-	// The time the final delivery attempt was made, in RFC 822
-	// (https://www.ietf.org/rfc/rfc0822.txt) date-time format.
+	// The time the final delivery attempt was made, in [RFC 822] date-time format.
+	//
+	// [RFC 822]: https://www.ietf.org/rfc/rfc0822.txt
 	LastAttemptDate *time.Time
 
 	// The MTA to which the remote MTA attempted to deliver the message, formatted as
-	// specified in RFC 3464 (https://tools.ietf.org/html/rfc3464) (mta-name-type;
-	// mta-name). This parameter typically applies only to propagating synchronous
-	// bounces.
+	// specified in [RFC 3464]( mta-name-type; mta-name ). This parameter typically applies only
+	// to propagating synchronous bounces.
+	//
+	// [RFC 3464]: https://tools.ietf.org/html/rfc3464
 	RemoteMta *string
 
 	noSmithyDocumentSerde
 }
 
+func (v *RecipientDsnFields) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.RecipientDsnFields)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *RecipientDsnFields) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Action != "" {
+		s.WriteString(schemas.RecipientDsnFields_Action, string(v.Action))
+	}
+	if v.DiagnosticCode != nil {
+		s.WriteString(schemas.RecipientDsnFields_DiagnosticCode, *v.DiagnosticCode)
+	}
+	if v.ExtensionFields != nil {
+		serializeExtensionFieldList(s, schemas.RecipientDsnFields_ExtensionFields, v.ExtensionFields)
+	}
+	if v.FinalRecipient != nil {
+		s.WriteString(schemas.RecipientDsnFields_FinalRecipient, *v.FinalRecipient)
+	}
+	if v.LastAttemptDate != nil {
+		s.WriteTime(schemas.RecipientDsnFields_LastAttemptDate, *v.LastAttemptDate)
+	}
+	if v.RemoteMta != nil {
+		s.WriteString(schemas.RecipientDsnFields_RemoteMta, *v.RemoteMta)
+	}
+	if v.Status != nil {
+		s.WriteString(schemas.RecipientDsnFields_Status, *v.Status)
+	}
+}
+func (v *RecipientDsnFields) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.RecipientDsnFields, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.RecipientDsnFields_Action:
+			var ev string
+			if err := d.ReadString(schemas.RecipientDsnFields_Action, &ev); err != nil {
+				return err
+			}
+			v.Action = DsnAction(ev)
+			return nil
+		case schemas.RecipientDsnFields_DiagnosticCode:
+			v.DiagnosticCode = new(string)
+			return d.ReadString(schemas.RecipientDsnFields_DiagnosticCode, v.DiagnosticCode)
+		case schemas.RecipientDsnFields_ExtensionFields:
+			return deserializeExtensionFieldList(d, schemas.RecipientDsnFields_ExtensionFields, &v.ExtensionFields)
+		case schemas.RecipientDsnFields_FinalRecipient:
+			v.FinalRecipient = new(string)
+			return d.ReadString(schemas.RecipientDsnFields_FinalRecipient, v.FinalRecipient)
+		case schemas.RecipientDsnFields_LastAttemptDate:
+			v.LastAttemptDate = new(time.Time)
+			return d.ReadTime(schemas.RecipientDsnFields_LastAttemptDate, v.LastAttemptDate)
+		case schemas.RecipientDsnFields_RemoteMta:
+			v.RemoteMta = new(string)
+			return d.ReadString(schemas.RecipientDsnFields_RemoteMta, v.RemoteMta)
+		case schemas.RecipientDsnFields_Status:
+			v.Status = new(string)
+			return d.ReadString(schemas.RecipientDsnFields_Status, v.Status)
+		}
+		return nil
+	})
+}
+
 // Contains information about the reputation settings for a configuration set.
 type ReputationOptions struct {
 
-	// The date and time at which the reputation metrics for the configuration set were
-	// last reset. Resetting these metrics is known as a fresh start. When you disable
-	// email sending for a configuration set using UpdateConfigurationSetSendingEnabled
-	// and later re-enable it, the reputation metrics for the configuration set (but
-	// not for the entire Amazon SES account) are reset. If email sending for the
-	// configuration set has never been disabled and later re-enabled, the value of
-	// this attribute is null.
+	// The date and time at which the reputation metrics for the configuration set
+	// were last reset. Resetting these metrics is known as a fresh start.
+	//
+	// When you disable email sending for a configuration set using UpdateConfigurationSetSendingEnabled and later
+	// re-enable it, the reputation metrics for the configuration set (but not for the
+	// entire Amazon SES account) are reset.
+	//
+	// If email sending for the configuration set has never been disabled and later
+	// re-enabled, the value of this attribute is null .
 	LastFreshStart *time.Time
 
 	// Describes whether or not Amazon SES publishes reputation metrics for the
-	// configuration set, such as bounce and complaint rates, to Amazon CloudWatch. If
-	// the value is true, reputation metrics are published. If the value is false,
-	// reputation metrics are not published. The default value is false.
+	// configuration set, such as bounce and complaint rates, to Amazon CloudWatch.
+	//
+	// If the value is true , reputation metrics are published. If the value is false ,
+	// reputation metrics are not published. The default value is false .
 	ReputationMetricsEnabled bool
 
 	// Describes whether email sending is enabled or disabled for the configuration
-	// set. If the value is true, then Amazon SES will send emails that use the
-	// configuration set. If the value is false, Amazon SES will not send emails that
-	// use the configuration set. The default value is true. You can change this
+	// set. If the value is true , then Amazon SES sends emails that use the
+	// configuration set. If the value is false , Amazon SES does not send emails that
+	// use the configuration set. The default value is true . You can change this
 	// setting using UpdateConfigurationSetSendingEnabled.
 	SendingEnabled bool
 
 	noSmithyDocumentSerde
 }
 
+func (v *ReputationOptions) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ReputationOptions)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ReputationOptions) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.LastFreshStart != nil {
+		s.WriteTime(schemas.ReputationOptions_LastFreshStart, *v.LastFreshStart)
+	}
+	if v.ReputationMetricsEnabled != false {
+		s.WriteBool(schemas.ReputationOptions_ReputationMetricsEnabled, v.ReputationMetricsEnabled)
+	}
+	if v.SendingEnabled != false {
+		s.WriteBool(schemas.ReputationOptions_SendingEnabled, v.SendingEnabled)
+	}
+}
+func (v *ReputationOptions) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ReputationOptions, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ReputationOptions_LastFreshStart:
+			v.LastFreshStart = new(time.Time)
+			return d.ReadTime(schemas.ReputationOptions_LastFreshStart, v.LastFreshStart)
+		case schemas.ReputationOptions_ReputationMetricsEnabled:
+			return d.ReadBool(schemas.ReputationOptions_ReputationMetricsEnabled, &v.ReputationMetricsEnabled)
+		case schemas.ReputationOptions_SendingEnabled:
+			return d.ReadBool(schemas.ReputationOptions_SendingEnabled, &v.SendingEnabled)
+		}
+		return nil
+	})
+}
+
 // When included in a receipt rule, this action saves the received message to an
 // Amazon Simple Storage Service (Amazon S3) bucket and, optionally, publishes a
-// notification to Amazon Simple Notification Service (Amazon SNS). To enable
-// Amazon SES to write emails to your Amazon S3 bucket, use an AWS KMS key to
-// encrypt your emails, or publish to an Amazon SNS topic of another account,
-// Amazon SES must have permission to access those resources. For information about
-// giving permissions, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-permissions.html).
+// notification to Amazon Simple Notification Service (Amazon SNS).
+//
+// To enable Amazon SES to write emails to your Amazon S3 bucket, use an Amazon
+// Web Services KMS key to encrypt your emails, or publish to an Amazon SNS topic
+// of another account, Amazon SES must have permission to access those resources.
+// For information about granting permissions, see the [Amazon SES Developer Guide].
+//
 // When you save your emails to an Amazon S3 bucket, the maximum email size
-// (including headers) is 30 MB. Emails larger than that will bounce. For
-// information about specifying Amazon S3 actions in receipt rules, see the Amazon
-// SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-action-s3.html).
+// (including headers) is 40 MB. Emails larger than that bounces.
+//
+// For information about specifying Amazon S3 actions in receipt rules, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-action-s3.html
 type S3Action struct {
 
-	// The name of the Amazon S3 bucket that incoming email will be saved to.
+	// The name of the Amazon S3 bucket for incoming email.
 	//
 	// This member is required.
 	BucketName *string
 
-	// The customer master key that Amazon SES should use to encrypt your emails before
-	// saving them to the Amazon S3 bucket. You can use the default master key or a
-	// custom master key you created in AWS KMS as follows:
+	//  The ARN of the IAM role to be used by Amazon Simple Email Service while
+	// writing to the Amazon S3 bucket, optionally encrypting your mail via the
+	// provided customer managed key, and publishing to the Amazon SNS topic. This role
+	// should have access to the following APIs:
 	//
-	// * To use the default
-	// master key, provide an ARN in the form of
-	// arn:aws:kms:REGION:ACCOUNT-ID-WITHOUT-HYPHENS:alias/aws/ses. For example, if
-	// your AWS account ID is 123456789012 and you want to use the default master key
-	// in the US West (Oregon) region, the ARN of the default master key would be
-	// arn:aws:kms:us-west-2:123456789012:alias/aws/ses. If you use the default master
-	// key, you don't need to perform any extra steps to give Amazon SES permission to
-	// use the key.
+	//   - s3:PutObject , kms:Encrypt and kms:GenerateDataKey for the given Amazon S3
+	//   bucket.
 	//
-	// * To use a custom master key you created in AWS KMS, provide the
-	// ARN of the master key and ensure that you add a statement to your key's policy
-	// to give Amazon SES permission to use it. For more information about giving
-	// permissions, see the Amazon SES Developer Guide
-	// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-permissions.html).
+	//   - kms:GenerateDataKey for the given Amazon Web Services KMS customer managed
+	//   key.
 	//
-	// For
-	// more information about key policies, see the AWS KMS Developer Guide
-	// (https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html). If you do
-	// not specify a master key, Amazon SES will not encrypt your emails. Your mail is
-	// encrypted by Amazon SES using the Amazon S3 encryption client before the mail is
-	// submitted to Amazon S3 for storage. It is not encrypted using Amazon S3
-	// server-side encryption. This means that you must use the Amazon S3 encryption
-	// client to decrypt the email after retrieving it from Amazon S3, as the service
-	// has no access to use your AWS KMS keys for decryption. This encryption client is
-	// currently available with the AWS SDK for Java
-	// (http://aws.amazon.com/sdk-for-java/) and AWS SDK for Ruby
-	// (http://aws.amazon.com/sdk-for-ruby/) only. For more information about
-	// client-side encryption using AWS KMS master keys, see the Amazon S3 Developer
-	// Guide
-	// (https://docs.aws.amazon.com/AmazonS3/latest/dev/UsingClientSideEncryption.html).
+	//   - sns:Publish for the given Amazon SNS topic.
+	//
+	// If an IAM role ARN is provided, the role (and only the role) is used to access
+	// all the given resources (Amazon S3 bucket, Amazon Web Services KMS customer
+	// managed key and Amazon SNS topic). Therefore, setting up individual resource
+	// access permissions is not required.
+	IamRoleArn *string
+
+	// The customer managed key that Amazon SES should use to encrypt your emails
+	// before saving them to the Amazon S3 bucket. You can use the Amazon Web Services
+	// managed key or a customer managed key that you created in Amazon Web Services
+	// KMS as follows:
+	//
+	//   - To use the Amazon Web Services managed key, provide an ARN in the form of
+	//   arn:aws:kms:REGION:ACCOUNT-ID-WITHOUT-HYPHENS:alias/aws/ses . For example, if
+	//   your Amazon Web Services account ID is 123456789012 and you want to use the
+	//   Amazon Web Services managed key in the US West (Oregon) Region, the ARN of the
+	//   Amazon Web Services managed key would be
+	//   arn:aws:kms:us-west-2:123456789012:alias/aws/ses . If you use the Amazon Web
+	//   Services managed key, you don't need to perform any extra steps to give Amazon
+	//   SES permission to use the key.
+	//
+	//   - To use a customer managed key that you created in Amazon Web Services KMS,
+	//   provide the ARN of the customer managed key and ensure that you add a statement
+	//   to your key's policy to give Amazon SES permission to use it. For more
+	//   information about giving permissions, see the [Amazon SES Developer Guide].
+	//
+	// For more information about key policies, see the [Amazon Web Services KMS Developer Guide]. If you do not specify an
+	// Amazon Web Services KMS key, Amazon SES does not encrypt your emails.
+	//
+	// Your mail is encrypted by Amazon SES using the Amazon S3 encryption client
+	// before the mail is submitted to Amazon S3 for storage. It is not encrypted using
+	// Amazon S3 server-side encryption. This means that you must use the Amazon S3
+	// encryption client to decrypt the email after retrieving it from Amazon S3, as
+	// the service has no access to use your Amazon Web Services KMS keys for
+	// decryption. This encryption client is currently available with the [Amazon Web Services SDK for Java]and [Amazon Web Services SDK for Ruby] only.
+	// For more information about client-side encryption using Amazon Web Services KMS
+	// managed keys, see the [Amazon S3 Developer Guide].
+	//
+	// [Amazon Web Services KMS Developer Guide]: https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html
+	// [Amazon Web Services SDK for Ruby]: http://aws.amazon.com/sdk-for-ruby/
+	// [Amazon S3 Developer Guide]: https://docs.aws.amazon.com/AmazonS3/latest/dev/UsingClientSideEncryption.html
+	// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-permissions.html
+	// [Amazon Web Services SDK for Java]: http://aws.amazon.com/sdk-for-java/
 	KmsKeyArn *string
 
-	// The key prefix of the Amazon S3 bucket. The key prefix is similar to a directory
-	// name that enables you to store similar data under the same directory in a
-	// bucket.
+	// The key prefix of the Amazon S3 bucket. The key prefix is similar to a
+	// directory name that enables you to store similar data under the same directory
+	// in a bucket.
 	ObjectKeyPrefix *string
 
 	// The ARN of the Amazon SNS topic to notify when the message is saved to the
-	// Amazon S3 bucket. An example of an Amazon SNS topic ARN is
-	// arn:aws:sns:us-west-2:123456789012:MyTopic. For more information about Amazon
-	// SNS topics, see the Amazon SNS Developer Guide
-	// (https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html).
+	// Amazon S3 bucket. You can find the ARN of a topic by using the [ListTopics]operation in
+	// Amazon SNS.
+	//
+	// For more information about Amazon SNS topics, see the [Amazon SNS Developer Guide].
+	//
+	// [ListTopics]: https://docs.aws.amazon.com/sns/latest/api/API_ListTopics.html
+	// [Amazon SNS Developer Guide]: https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html
 	TopicArn *string
 
 	noSmithyDocumentSerde
 }
 
-// Represents sending statistics data. Each SendDataPoint contains statistics for a
-// 15-minute period of sending activity.
+func (v *S3Action) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.S3Action)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *S3Action) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.BucketName != nil {
+		s.WriteString(schemas.S3Action_BucketName, *v.BucketName)
+	}
+	if v.IamRoleArn != nil {
+		s.WriteString(schemas.S3Action_IamRoleArn, *v.IamRoleArn)
+	}
+	if v.KmsKeyArn != nil {
+		s.WriteString(schemas.S3Action_KmsKeyArn, *v.KmsKeyArn)
+	}
+	if v.ObjectKeyPrefix != nil {
+		s.WriteString(schemas.S3Action_ObjectKeyPrefix, *v.ObjectKeyPrefix)
+	}
+	if v.TopicArn != nil {
+		s.WriteString(schemas.S3Action_TopicArn, *v.TopicArn)
+	}
+}
+func (v *S3Action) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.S3Action, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.S3Action_BucketName:
+			v.BucketName = new(string)
+			return d.ReadString(schemas.S3Action_BucketName, v.BucketName)
+		case schemas.S3Action_IamRoleArn:
+			v.IamRoleArn = new(string)
+			return d.ReadString(schemas.S3Action_IamRoleArn, v.IamRoleArn)
+		case schemas.S3Action_KmsKeyArn:
+			v.KmsKeyArn = new(string)
+			return d.ReadString(schemas.S3Action_KmsKeyArn, v.KmsKeyArn)
+		case schemas.S3Action_ObjectKeyPrefix:
+			v.ObjectKeyPrefix = new(string)
+			return d.ReadString(schemas.S3Action_ObjectKeyPrefix, v.ObjectKeyPrefix)
+		case schemas.S3Action_TopicArn:
+			v.TopicArn = new(string)
+			return d.ReadString(schemas.S3Action_TopicArn, v.TopicArn)
+		}
+		return nil
+	})
+}
+
+// Represents sending statistics data. Each SendDataPoint contains statistics for
+// a 15-minute period of sending activity.
 type SendDataPoint struct {
 
 	// Number of emails that have bounced.
@@ -1061,27 +2477,76 @@ type SendDataPoint struct {
 	noSmithyDocumentSerde
 }
 
+func (v *SendDataPoint) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SendDataPoint)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SendDataPoint) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Bounces != 0 {
+		s.WriteInt64(schemas.SendDataPoint_Bounces, v.Bounces)
+	}
+	if v.Complaints != 0 {
+		s.WriteInt64(schemas.SendDataPoint_Complaints, v.Complaints)
+	}
+	if v.DeliveryAttempts != 0 {
+		s.WriteInt64(schemas.SendDataPoint_DeliveryAttempts, v.DeliveryAttempts)
+	}
+	if v.Rejects != 0 {
+		s.WriteInt64(schemas.SendDataPoint_Rejects, v.Rejects)
+	}
+	if v.Timestamp != nil {
+		s.WriteTime(schemas.SendDataPoint_Timestamp, *v.Timestamp)
+	}
+}
+func (v *SendDataPoint) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.SendDataPoint, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.SendDataPoint_Bounces:
+			return d.ReadInt64(schemas.SendDataPoint_Bounces, &v.Bounces)
+		case schemas.SendDataPoint_Complaints:
+			return d.ReadInt64(schemas.SendDataPoint_Complaints, &v.Complaints)
+		case schemas.SendDataPoint_DeliveryAttempts:
+			return d.ReadInt64(schemas.SendDataPoint_DeliveryAttempts, &v.DeliveryAttempts)
+		case schemas.SendDataPoint_Rejects:
+			return d.ReadInt64(schemas.SendDataPoint_Rejects, &v.Rejects)
+		case schemas.SendDataPoint_Timestamp:
+			v.Timestamp = new(time.Time)
+			return d.ReadTime(schemas.SendDataPoint_Timestamp, v.Timestamp)
+		}
+		return nil
+	})
+}
+
 // When included in a receipt rule, this action publishes a notification to Amazon
 // Simple Notification Service (Amazon SNS). This action includes a complete copy
 // of the email content in the Amazon SNS notifications. Amazon SNS notifications
 // for all other actions simply provide information about the email. They do not
-// include the email content itself. If you own the Amazon SNS topic, you don't
-// need to do anything to give Amazon SES permission to publish emails to it.
-// However, if you don't own the Amazon SNS topic, you need to attach a policy to
-// the topic to give Amazon SES permissions to access it. For information about
-// giving permissions, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-permissions.html).
+// include the email content itself.
+//
+// If you own the Amazon SNS topic, you don't need to do anything to give Amazon
+// SES permission to publish emails to it. However, if you don't own the Amazon SNS
+// topic, you need to attach a policy to the topic to give Amazon SES permissions
+// to access it. For information about giving permissions, see the [Amazon SES Developer Guide].
+//
 // You can only publish emails that are 150 KB or less (including the header) to
-// Amazon SNS. Larger emails will bounce. If you anticipate emails larger than 150
-// KB, use the S3 action instead. For information about using a receipt rule to
-// publish an Amazon SNS notification, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-action-sns.html).
+// Amazon SNS. Larger emails bounce. If you anticipate emails larger than 150 KB,
+// use the S3 action instead.
+//
+// For information about using a receipt rule to publish an Amazon SNS
+// notification, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-action-sns.html
 type SNSAction struct {
 
-	// The Amazon Resource Name (ARN) of the Amazon SNS topic to notify. An example of
-	// an Amazon SNS topic ARN is arn:aws:sns:us-west-2:123456789012:MyTopic. For more
-	// information about Amazon SNS topics, see the Amazon SNS Developer Guide
-	// (https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html).
+	// The Amazon Resource Name (ARN) of the Amazon SNS topic to notify. You can find
+	// the ARN of a topic by using the [ListTopics]operation in Amazon SNS.
+	//
+	// For more information about Amazon SNS topics, see the [Amazon SNS Developer Guide].
+	//
+	// [ListTopics]: https://docs.aws.amazon.com/sns/latest/api/API_ListTopics.html
+	// [Amazon SNS Developer Guide]: https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html
 	//
 	// This member is required.
 	TopicArn *string
@@ -1095,19 +2560,55 @@ type SNSAction struct {
 	noSmithyDocumentSerde
 }
 
+func (v *SNSAction) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SNSAction)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SNSAction) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Encoding != "" {
+		s.WriteString(schemas.SNSAction_Encoding, string(v.Encoding))
+	}
+	if v.TopicArn != nil {
+		s.WriteString(schemas.SNSAction_TopicArn, *v.TopicArn)
+	}
+}
+func (v *SNSAction) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.SNSAction, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.SNSAction_Encoding:
+			var ev string
+			if err := d.ReadString(schemas.SNSAction_Encoding, &ev); err != nil {
+				return err
+			}
+			v.Encoding = SNSActionEncoding(ev)
+			return nil
+		case schemas.SNSAction_TopicArn:
+			v.TopicArn = new(string)
+			return d.ReadString(schemas.SNSAction_TopicArn, v.TopicArn)
+		}
+		return nil
+	})
+}
+
 // Contains the topic ARN associated with an Amazon Simple Notification Service
-// (Amazon SNS) event destination. Event destinations, such as Amazon SNS, are
-// associated with configuration sets, which enable you to publish email sending
-// events. For information about using configuration sets, see the Amazon SES
-// Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html).
+// (Amazon SNS) event destination.
+//
+// Event destinations, such as Amazon SNS, are associated with configuration sets,
+// which enable you to publish email sending events. For information about using
+// configuration sets, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity.html
 type SNSDestination struct {
 
-	// The ARN of the Amazon SNS topic that email sending events will be published to.
-	// An example of an Amazon SNS topic ARN is
-	// arn:aws:sns:us-west-2:123456789012:MyTopic. For more information about Amazon
-	// SNS topics, see the Amazon SNS Developer Guide
-	// (https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html).
+	// The ARN of the Amazon SNS topic for email sending events. You can find the ARN
+	// of a topic by using the [ListTopics]Amazon SNS operation.
+	//
+	// For more information about Amazon SNS topics, see the [Amazon SNS Developer Guide].
+	//
+	// [ListTopics]: https://docs.aws.amazon.com/sns/latest/api/API_ListTopics.html
+	// [Amazon SNS Developer Guide]: https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html
 	//
 	// This member is required.
 	TopicARN *string
@@ -1115,34 +2616,93 @@ type SNSDestination struct {
 	noSmithyDocumentSerde
 }
 
+func (v *SNSDestination) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SNSDestination)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SNSDestination) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.TopicARN != nil {
+		s.WriteString(schemas.SNSDestination_TopicARN, *v.TopicARN)
+	}
+}
+func (v *SNSDestination) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.SNSDestination, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.SNSDestination_TopicARN:
+			v.TopicARN = new(string)
+			return d.ReadString(schemas.SNSDestination_TopicARN, v.TopicARN)
+		}
+		return nil
+	})
+}
+
 // When included in a receipt rule, this action terminates the evaluation of the
 // receipt rule set and, optionally, publishes a notification to Amazon Simple
-// Notification Service (Amazon SNS). For information about setting a stop action
-// in a receipt rule, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-action-stop.html).
+// Notification Service (Amazon SNS).
+//
+// For information about setting a stop action in a receipt rule, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-action-stop.html
 type StopAction struct {
 
-	// The scope of the StopAction. The only acceptable value is RuleSet.
+	// The scope of the StopAction. The only acceptable value is RuleSet .
 	//
 	// This member is required.
 	Scope StopScope
 
 	// The Amazon Resource Name (ARN) of the Amazon SNS topic to notify when the stop
-	// action is taken. An example of an Amazon SNS topic ARN is
-	// arn:aws:sns:us-west-2:123456789012:MyTopic. For more information about Amazon
-	// SNS topics, see the Amazon SNS Developer Guide
-	// (https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html).
+	// action is taken. You can find the ARN of a topic by using the [ListTopics]Amazon SNS
+	// operation.
+	//
+	// For more information about Amazon SNS topics, see the [Amazon SNS Developer Guide].
+	//
+	// [ListTopics]: https://docs.aws.amazon.com/sns/latest/api/API_ListTopics.html
+	// [Amazon SNS Developer Guide]: https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html
 	TopicArn *string
 
 	noSmithyDocumentSerde
 }
 
-// The content of the email, composed of a subject line, an HTML part, and a
-// text-only part.
+func (v *StopAction) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.StopAction)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *StopAction) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Scope != "" {
+		s.WriteString(schemas.StopAction_Scope, string(v.Scope))
+	}
+	if v.TopicArn != nil {
+		s.WriteString(schemas.StopAction_TopicArn, *v.TopicArn)
+	}
+}
+func (v *StopAction) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.StopAction, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.StopAction_Scope:
+			var ev string
+			if err := d.ReadString(schemas.StopAction_Scope, &ev); err != nil {
+				return err
+			}
+			v.Scope = StopScope(ev)
+			return nil
+		case schemas.StopAction_TopicArn:
+			v.TopicArn = new(string)
+			return d.ReadString(schemas.StopAction_TopicArn, v.TopicArn)
+		}
+		return nil
+	})
+}
+
+// The content of the email, composed of a subject line and either an HTML part or
+// a text-only part.
 type Template struct {
 
-	// The name of the template. You will refer to this name when you send email using
-	// the SendTemplatedEmail or SendBulkTemplatedEmail operations.
+	// The name of the template. You use this name when you send email using the
+	// SendTemplatedEmail or SendBulkTemplatedEmail operations.
 	//
 	// This member is required.
 	TemplateName *string
@@ -1153,11 +2713,51 @@ type Template struct {
 	// The subject line of the email.
 	SubjectPart *string
 
-	// The email body that will be visible to recipients whose email clients do not
-	// display HTML.
+	// The email body that is visible to recipients whose email clients do not display
+	// HTML content.
 	TextPart *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *Template) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.Template)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *Template) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.HtmlPart != nil {
+		s.WriteString(schemas.Template_HtmlPart, *v.HtmlPart)
+	}
+	if v.SubjectPart != nil {
+		s.WriteString(schemas.Template_SubjectPart, *v.SubjectPart)
+	}
+	if v.TemplateName != nil {
+		s.WriteString(schemas.Template_TemplateName, *v.TemplateName)
+	}
+	if v.TextPart != nil {
+		s.WriteString(schemas.Template_TextPart, *v.TextPart)
+	}
+}
+func (v *Template) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.Template, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.Template_HtmlPart:
+			v.HtmlPart = new(string)
+			return d.ReadString(schemas.Template_HtmlPart, v.HtmlPart)
+		case schemas.Template_SubjectPart:
+			v.SubjectPart = new(string)
+			return d.ReadString(schemas.Template_SubjectPart, v.SubjectPart)
+		case schemas.Template_TemplateName:
+			v.TemplateName = new(string)
+			return d.ReadString(schemas.Template_TemplateName, v.TemplateName)
+		case schemas.Template_TextPart:
+			v.TextPart = new(string)
+			return d.ReadString(schemas.Template_TextPart, v.TextPart)
+		}
+		return nil
+	})
 }
 
 // Contains information about an email template.
@@ -1172,47 +2772,138 @@ type TemplateMetadata struct {
 	noSmithyDocumentSerde
 }
 
+func (v *TemplateMetadata) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.TemplateMetadata)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *TemplateMetadata) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.CreatedTimestamp != nil {
+		s.WriteTime(schemas.TemplateMetadata_CreatedTimestamp, *v.CreatedTimestamp)
+	}
+	if v.Name != nil {
+		s.WriteString(schemas.TemplateMetadata_Name, *v.Name)
+	}
+}
+func (v *TemplateMetadata) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.TemplateMetadata, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.TemplateMetadata_CreatedTimestamp:
+			v.CreatedTimestamp = new(time.Time)
+			return d.ReadTime(schemas.TemplateMetadata_CreatedTimestamp, v.CreatedTimestamp)
+		case schemas.TemplateMetadata_Name:
+			v.Name = new(string)
+			return d.ReadString(schemas.TemplateMetadata_Name, v.Name)
+		}
+		return nil
+	})
+}
+
 // A domain that is used to redirect email recipients to an Amazon SES-operated
 // domain. This domain captures open and click events generated by Amazon SES
-// emails. For more information, see Configuring Custom Domains to Handle Open and
-// Click Tracking
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/configure-custom-open-click-domains.html)
-// in the Amazon SES Developer Guide.
+// emails.
+//
+// For more information, see [Configuring Custom Domains to Handle Open and Click Tracking] in the Amazon SES Developer Guide.
+//
+// [Configuring Custom Domains to Handle Open and Click Tracking]: https://docs.aws.amazon.com/ses/latest/dg/configure-custom-open-click-domains.html
 type TrackingOptions struct {
 
-	// The custom subdomain that will be used to redirect email recipients to the
-	// Amazon SES event tracking domain.
+	// The custom subdomain that is used to redirect email recipients to the Amazon
+	// SES event tracking domain.
 	CustomRedirectDomain *string
 
 	noSmithyDocumentSerde
 }
 
+func (v *TrackingOptions) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.TrackingOptions)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *TrackingOptions) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.CustomRedirectDomain != nil {
+		s.WriteString(schemas.TrackingOptions_CustomRedirectDomain, *v.CustomRedirectDomain)
+	}
+}
+func (v *TrackingOptions) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.TrackingOptions, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.TrackingOptions_CustomRedirectDomain:
+			v.CustomRedirectDomain = new(string)
+			return d.ReadString(schemas.TrackingOptions_CustomRedirectDomain, v.CustomRedirectDomain)
+		}
+		return nil
+	})
+}
+
 // When included in a receipt rule, this action calls Amazon WorkMail and,
 // optionally, publishes a notification to Amazon Simple Notification Service
-// (Amazon SNS). You will typically not use this action directly because Amazon
-// WorkMail adds the rule automatically during its setup procedure. For information
-// using a receipt rule to call Amazon WorkMail, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-action-workmail.html).
+// (Amazon SNS). It usually isn't necessary to set this up manually, because Amazon
+// WorkMail adds the rule automatically during its setup procedure.
+//
+// For information using a receipt rule to call Amazon WorkMail, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-action-workmail.html
 type WorkmailAction struct {
 
-	// The ARN of the Amazon WorkMail organization. An example of an Amazon WorkMail
-	// organization ARN is
-	// arn:aws:workmail:us-west-2:123456789012:organization/m-68755160c4cb4e29a2b2f8fb58f359d7.
-	// For information about Amazon WorkMail organizations, see the Amazon WorkMail
-	// Administrator Guide
-	// (https://docs.aws.amazon.com/workmail/latest/adminguide/organizations_overview.html).
+	// The Amazon Resource Name (ARN) of the Amazon WorkMail organization. Amazon
+	// WorkMail ARNs use the following format:
+	//
+	//     arn:aws:workmail:::organization/
+	//
+	// You can find the ID of your organization by using the [ListOrganizations] operation in Amazon
+	// WorkMail. Amazon WorkMail organization IDs begin with " m- ", followed by a
+	// string of alphanumeric characters.
+	//
+	// For information about Amazon WorkMail organizations, see the [Amazon WorkMail Administrator Guide].
+	//
+	// [ListOrganizations]: https://docs.aws.amazon.com/workmail/latest/APIReference/API_ListOrganizations.html
+	// [Amazon WorkMail Administrator Guide]: https://docs.aws.amazon.com/workmail/latest/adminguide/organizations_overview.html
 	//
 	// This member is required.
 	OrganizationArn *string
 
 	// The Amazon Resource Name (ARN) of the Amazon SNS topic to notify when the
-	// WorkMail action is called. An example of an Amazon SNS topic ARN is
-	// arn:aws:sns:us-west-2:123456789012:MyTopic. For more information about Amazon
-	// SNS topics, see the Amazon SNS Developer Guide
-	// (https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html).
+	// WorkMail action is called. You can find the ARN of a topic by using the [ListTopics]
+	// operation in Amazon SNS.
+	//
+	// For more information about Amazon SNS topics, see the [Amazon SNS Developer Guide].
+	//
+	// [ListTopics]: https://docs.aws.amazon.com/sns/latest/api/API_ListTopics.html
+	// [Amazon SNS Developer Guide]: https://docs.aws.amazon.com/sns/latest/dg/CreateTopic.html
 	TopicArn *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *WorkmailAction) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.WorkmailAction)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *WorkmailAction) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.OrganizationArn != nil {
+		s.WriteString(schemas.WorkmailAction_OrganizationArn, *v.OrganizationArn)
+	}
+	if v.TopicArn != nil {
+		s.WriteString(schemas.WorkmailAction_TopicArn, *v.TopicArn)
+	}
+}
+func (v *WorkmailAction) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.WorkmailAction, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.WorkmailAction_OrganizationArn:
+			v.OrganizationArn = new(string)
+			return d.ReadString(schemas.WorkmailAction_OrganizationArn, v.OrganizationArn)
+		case schemas.WorkmailAction_TopicArn:
+			v.TopicArn = new(string)
+			return d.ReadString(schemas.WorkmailAction_TopicArn, v.TopicArn)
+		}
+		return nil
+	})
 }
 
 type noSmithyDocumentSerde = smithydocument.NoSerde
