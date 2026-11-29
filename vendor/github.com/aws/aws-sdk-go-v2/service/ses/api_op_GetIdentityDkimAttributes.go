@@ -4,35 +4,35 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
 	"github.com/aws/aws-sdk-go-v2/service/ses/types"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Returns the current status of Easy DKIM signing for an entity. For domain name
 // identities, this operation also returns the DKIM tokens that are required for
 // Easy DKIM signing, and whether Amazon SES has successfully verified that these
-// tokens have been published. This operation takes a list of identities as input
-// and returns the following information for each:
+// tokens have been published.
 //
-// * Whether Easy DKIM signing is
-// enabled or disabled.
+// This operation takes a list of identities as input and returns the following
+// information for each:
 //
-// * A set of DKIM tokens that represent the identity. If the
-// identity is an email address, the tokens represent the domain of that
-// address.
+//   - Whether Easy DKIM signing is enabled or disabled.
 //
-// * Whether Amazon SES has successfully verified the DKIM tokens
-// published in the domain's DNS. This information is only returned for domain name
-// identities, not for email addresses.
+//   - A set of DKIM tokens that represent the identity. If the identity is an
+//     email address, the tokens represent the domain of that address.
 //
-// This operation is throttled at one request
-// per second and can only get DKIM attributes for up to 100 identities at a time.
-// For more information about creating DNS records using DKIM tokens, go to the
-// Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/easy-dkim-dns-records.html).
+//   - Whether Amazon SES has successfully verified the DKIM tokens published in
+//     the domain's DNS. This information is only returned for domain name identities,
+//     not for email addresses.
+//
+// This operation is throttled at one request per second and can only get DKIM
+// attributes for up to 100 identities at a time.
+//
+// For more information about creating DNS records using DKIM tokens, go to the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim-easy-managing.html
 func (c *Client) GetIdentityDkimAttributes(ctx context.Context, params *GetIdentityDkimAttributesInput, optFns ...func(*Options)) (*GetIdentityDkimAttributesOutput, error) {
 	if params == nil {
 		params = &GetIdentityDkimAttributesInput{}
@@ -51,9 +51,10 @@ func (c *Client) GetIdentityDkimAttributes(ctx context.Context, params *GetIdent
 // Represents a request for the status of Amazon SES Easy DKIM signing for an
 // identity. For domain identities, this request also returns the DKIM tokens that
 // are required for Easy DKIM signing, and whether Amazon SES successfully verified
-// that these tokens were published. For more information about Easy DKIM, see the
-// Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/easy-dkim.html).
+// that these tokens were published. For more information about Easy DKIM, see the [Amazon SES Developer Guide]
+// .
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim-easy.html
 type GetIdentityDkimAttributesInput struct {
 
 	// A list of one or more verified identities - email addresses, domains, or both.
@@ -62,6 +63,18 @@ type GetIdentityDkimAttributesInput struct {
 	Identities []string
 
 	noSmithyDocumentSerde
+}
+
+func (v *GetIdentityDkimAttributesInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.GetIdentityDkimAttributesRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *GetIdentityDkimAttributesInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Identities != nil {
+		serializeIdentityList(s, schemas.GetIdentityDkimAttributesRequest_Identities, v.Identities)
+	}
 }
 
 // Represents the status of Amazon SES Easy DKIM signing for an identity. For
@@ -81,55 +94,47 @@ type GetIdentityDkimAttributesOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *GetIdentityDkimAttributesOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.GetIdentityDkimAttributesResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *GetIdentityDkimAttributesOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.DkimAttributes != nil {
+		serializeDkimAttributes(s, schemas.GetIdentityDkimAttributesResponse_DkimAttributes, v.DkimAttributes)
+	}
+}
+func (v *GetIdentityDkimAttributesOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.GetIdentityDkimAttributesResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.GetIdentityDkimAttributesResponse_DkimAttributes:
+			return deserializeDkimAttributes(d, schemas.GetIdentityDkimAttributesResponse_DkimAttributes, &v.DkimAttributes)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationGetIdentityDkimAttributesMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpGetIdentityDkimAttributes{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.GetIdentityDkimAttributes, schemas.GetIdentityDkimAttributesRequest, schemas.GetIdentityDkimAttributesResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpGetIdentityDkimAttributes{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.GetIdentityDkimAttributes, schemas.GetIdentityDkimAttributesRequest, schemas.GetIdentityDkimAttributesResponse), output: &GetIdentityDkimAttributesOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpGetIdentityDkimAttributesValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opGetIdentityDkimAttributes(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -141,14 +146,11 @@ func (c *Client) addOperationGetIdentityDkimAttributesMiddlewares(stack *middlew
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opGetIdentityDkimAttributes(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "GetIdentityDkimAttributes",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

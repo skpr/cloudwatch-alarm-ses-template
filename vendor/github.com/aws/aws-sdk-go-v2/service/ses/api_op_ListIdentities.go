@@ -5,16 +5,25 @@ package ses
 import (
 	"context"
 	"fmt"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
 	"github.com/aws/aws-sdk-go-v2/service/ses/types"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Returns a list containing all of the identities (email addresses and domains)
-// for your AWS account in the current AWS Region, regardless of verification
-// status. You can execute this operation no more than once per second.
+// for your Amazon Web Services account in the current Amazon Web Services Region,
+// regardless of verification status.
+//
+// You can execute this operation no more than once per second.
+//
+// It's recommended that for successive pagination calls of this API, you continue
+// to the use the same parameter/value pairs as used in the original call, e.g., if
+// you used IdentityType=Domain in the the original call and received a NextToken
+// in the response, you should continue providing the IdentityType=Domain
+// parameter for further NextToken calls; however, if you didn't provide the
+// IdentityType parameter in the original call, then continue to not provide it for
+// successive pagination calls. Using this protocol will ensure consistent results.
 func (c *Client) ListIdentities(ctx context.Context, params *ListIdentitiesInput, optFns ...func(*Options)) (*ListIdentitiesOutput, error) {
 	if params == nil {
 		params = &ListIdentitiesInput{}
@@ -31,12 +40,12 @@ func (c *Client) ListIdentities(ctx context.Context, params *ListIdentitiesInput
 }
 
 // Represents a request to return a list of all identities (email addresses and
-// domains) that you have attempted to verify under your AWS account, regardless of
-// verification status.
+// domains) that you have attempted to verify under your Amazon Web Services
+// account, regardless of verification status.
 type ListIdentitiesInput struct {
 
 	// The type of the identities to list. Possible values are "EmailAddress" and
-	// "Domain". If this parameter is omitted, then all identities will be listed.
+	// "Domain". If this parameter is omitted, then all identities are listed.
 	IdentityType types.IdentityType
 
 	// The maximum number of identities per page. Possible values are 1-1000 inclusive.
@@ -48,8 +57,26 @@ type ListIdentitiesInput struct {
 	noSmithyDocumentSerde
 }
 
-// A list of all identities that you have attempted to verify under your AWS
-// account, regardless of verification status.
+func (v *ListIdentitiesInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ListIdentitiesRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListIdentitiesInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.IdentityType != "" {
+		s.WriteString(schemas.ListIdentitiesRequest_IdentityType, string(v.IdentityType))
+	}
+	if v.MaxItems != nil {
+		s.WriteInt32(schemas.ListIdentitiesRequest_MaxItems, *v.MaxItems)
+	}
+	if v.NextToken != nil {
+		s.WriteString(schemas.ListIdentitiesRequest_NextToken, *v.NextToken)
+	}
+}
+
+// A list of all identities that you have attempted to verify under your Amazon
+// Web Services account, regardless of verification status.
 type ListIdentitiesOutput struct {
 
 	// A list of identities.
@@ -66,52 +93,50 @@ type ListIdentitiesOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *ListIdentitiesOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ListIdentitiesResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListIdentitiesOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Identities != nil {
+		serializeIdentityList(s, schemas.ListIdentitiesResponse_Identities, v.Identities)
+	}
+	if v.NextToken != nil {
+		s.WriteString(schemas.ListIdentitiesResponse_NextToken, *v.NextToken)
+	}
+}
+func (v *ListIdentitiesOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ListIdentitiesResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ListIdentitiesResponse_Identities:
+			return deserializeIdentityList(d, schemas.ListIdentitiesResponse_Identities, &v.Identities)
+		case schemas.ListIdentitiesResponse_NextToken:
+			v.NextToken = new(string)
+			return d.ReadString(schemas.ListIdentitiesResponse_NextToken, v.NextToken)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationListIdentitiesMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpListIdentities{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListIdentities, schemas.ListIdentitiesRequest, schemas.ListIdentitiesResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpListIdentities{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListIdentities, schemas.ListIdentitiesRequest, schemas.ListIdentitiesResponse), output: &ListIdentitiesOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opListIdentities(options.Region), middleware.Before); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -123,16 +148,14 @@ func (c *Client) addOperationListIdentitiesMiddlewares(stack *middleware.Stack, 
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
+	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
 	return nil
 }
-
-// ListIdentitiesAPIClient is a client that implements the ListIdentities
-// operation.
-type ListIdentitiesAPIClient interface {
-	ListIdentities(context.Context, *ListIdentitiesInput, ...func(*Options)) (*ListIdentitiesOutput, error)
-}
-
-var _ ListIdentitiesAPIClient = (*Client)(nil)
 
 // ListIdentitiesPaginatorOptions is the paginator options for ListIdentities
 type ListIdentitiesPaginatorOptions struct {
@@ -197,6 +220,9 @@ func (p *ListIdentitiesPaginator) NextPage(ctx context.Context, optFns ...func(*
 	}
 	params.MaxItems = limit
 
+	optFns = append([]func(*Options){
+		addIsPaginatorUserAgent,
+	}, optFns...)
 	result, err := p.client.ListIdentities(ctx, &params, optFns...)
 	if err != nil {
 		return nil, err
@@ -216,11 +242,10 @@ func (p *ListIdentitiesPaginator) NextPage(ctx context.Context, optFns ...func(*
 	return result, nil
 }
 
-func newServiceMetadataMiddleware_opListIdentities(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "ListIdentities",
-	}
+// ListIdentitiesAPIClient is a client that implements the ListIdentities
+// operation.
+type ListIdentitiesAPIClient interface {
+	ListIdentities(context.Context, *ListIdentitiesInput, ...func(*Options)) (*ListIdentitiesOutput, error)
 }
+
+var _ ListIdentitiesAPIClient = (*Client)(nil)

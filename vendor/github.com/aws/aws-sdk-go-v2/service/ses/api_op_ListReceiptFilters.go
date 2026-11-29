@@ -4,18 +4,20 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
 	"github.com/aws/aws-sdk-go-v2/service/ses/types"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
-// Lists the IP address filters associated with your AWS account in the current AWS
-// Region. For information about managing IP address filters, see the Amazon SES
-// Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-managing-ip-filters.html).
+// Lists the IP address filters associated with your Amazon Web Services account
+// in the current Amazon Web Services Region.
+//
+// For information about managing IP address filters, see the [Amazon SES Developer Guide].
+//
 // You can execute this operation no more than once per second.
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-ip-filtering-console-walkthrough.html
 func (c *Client) ListReceiptFilters(ctx context.Context, params *ListReceiptFiltersInput, optFns ...func(*Options)) (*ListReceiptFiltersOutput, error) {
 	if params == nil {
 		params = &ListReceiptFiltersInput{}
@@ -31,19 +33,29 @@ func (c *Client) ListReceiptFilters(ctx context.Context, params *ListReceiptFilt
 	return out, nil
 }
 
-// Represents a request to list the IP address filters that exist under your AWS
-// account. You use IP address filters when you receive email with Amazon SES. For
-// more information, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email-concepts.html).
+// Represents a request to list the IP address filters that exist under your
+// Amazon Web Services account. You use IP address filters when you receive email
+// with Amazon SES. For more information, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email-concepts.html
 type ListReceiptFiltersInput struct {
 	noSmithyDocumentSerde
 }
 
-// A list of IP address filters that exist under your AWS account.
+func (v *ListReceiptFiltersInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ListReceiptFiltersRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListReceiptFiltersInput) SerializeMembers(s smithy.ShapeSerializer) {
+}
+
+// A list of IP address filters that exist under your Amazon Web Services account.
 type ListReceiptFiltersOutput struct {
 
-	// A list of IP address filter data structures, which each consist of a name, an IP
-	// address range, and whether to allow or block mail from it.
+	// A list of IP address filter data structures, which each consist of a name, an
+	// IP address range, and whether to allow or block mail from it.
 	Filters []types.ReceiptFilter
 
 	// Metadata pertaining to the operation's result.
@@ -52,52 +64,44 @@ type ListReceiptFiltersOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *ListReceiptFiltersOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ListReceiptFiltersResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListReceiptFiltersOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Filters != nil {
+		serializeReceiptFilterList(s, schemas.ListReceiptFiltersResponse_Filters, v.Filters)
+	}
+}
+func (v *ListReceiptFiltersOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ListReceiptFiltersResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ListReceiptFiltersResponse_Filters:
+			return deserializeReceiptFilterList(d, schemas.ListReceiptFiltersResponse_Filters, &v.Filters)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationListReceiptFiltersMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpListReceiptFilters{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListReceiptFilters, schemas.ListReceiptFiltersRequest, schemas.ListReceiptFiltersResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpListReceiptFilters{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListReceiptFilters, schemas.ListReceiptFiltersRequest, schemas.ListReceiptFiltersResponse), output: &ListReceiptFiltersOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opListReceiptFilters(options.Region), middleware.Before); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -109,14 +113,11 @@ func (c *Client) addOperationListReceiptFiltersMiddlewares(stack *middleware.Sta
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opListReceiptFilters(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "ListReceiptFilters",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

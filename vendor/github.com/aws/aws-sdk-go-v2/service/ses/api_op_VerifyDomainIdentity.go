@@ -4,18 +4,18 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Adds a domain to the list of identities for your Amazon SES account in the
-// current AWS Region and attempts to verify it. For more information about
-// verifying domains, see Verifying Email Addresses and Domains
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/verify-addresses-and-domains.html)
-// in the Amazon SES Developer Guide. You can execute this operation no more than
-// once per second.
+// current Amazon Web Services Region and attempts to verify it. For more
+// information about verifying domains, see [Verifying Email Addresses and Domains]in the Amazon SES Developer Guide.
+//
+// You can execute this operation no more than once per second.
+//
+// [Verifying Email Addresses and Domains]: https://docs.aws.amazon.com/ses/latest/dg/verify-addresses-and-domains.html
 func (c *Client) VerifyDomainIdentity(ctx context.Context, params *VerifyDomainIdentityInput, optFns ...func(*Options)) (*VerifyDomainIdentityOutput, error) {
 	if params == nil {
 		params = &VerifyDomainIdentityInput{}
@@ -31,11 +31,11 @@ func (c *Client) VerifyDomainIdentity(ctx context.Context, params *VerifyDomainI
 	return out, nil
 }
 
-// Represents a request to begin Amazon SES domain verification and to generate the
-// TXT records that you must publish to the DNS server of your domain to complete
-// the verification. For information about domain verification, see the Amazon SES
-// Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/verify-domains.html).
+// Represents a request to begin Amazon SES domain verification and to generate
+// the TXT records that you must publish to the DNS server of your domain to
+// complete the verification. For information about domain verification, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html#verify-domain-procedure
 type VerifyDomainIdentityInput struct {
 
 	// The domain to be verified.
@@ -46,17 +46,32 @@ type VerifyDomainIdentityInput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *VerifyDomainIdentityInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.VerifyDomainIdentityRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *VerifyDomainIdentityInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Domain != nil {
+		s.WriteString(schemas.VerifyDomainIdentityRequest_Domain, *v.Domain)
+	}
+}
+
 // Returns a TXT record that you must publish to the DNS server of your domain to
 // complete domain verification with Amazon SES.
 type VerifyDomainIdentityOutput struct {
 
 	// A TXT record that you must place in the DNS settings of the domain to complete
-	// domain verification with Amazon SES. As Amazon SES searches for the TXT record,
-	// the domain's verification status is "Pending". When Amazon SES detects the
-	// record, the domain's verification status changes to "Success". If Amazon SES is
-	// unable to detect the record within 72 hours, the domain's verification status
-	// changes to "Failed." In that case, if you still want to verify the domain, you
-	// must restart the verification process from the beginning.
+	// domain verification with Amazon SES.
+	//
+	// As Amazon SES searches for the TXT record, the domain's verification status is
+	// "Pending". When Amazon SES detects the record, the domain's verification status
+	// changes to "Success". If Amazon SES is unable to detect the record within 72
+	// hours, the domain's verification status changes to "Failed." In that case, to
+	// verify the domain, you must restart the verification process from the beginning.
+	// The domain's verification status also changes to "Success" when it is DKIM
+	// verified.
 	//
 	// This member is required.
 	VerificationToken *string
@@ -67,55 +82,48 @@ type VerifyDomainIdentityOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *VerifyDomainIdentityOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.VerifyDomainIdentityResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *VerifyDomainIdentityOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.VerificationToken != nil {
+		s.WriteString(schemas.VerifyDomainIdentityResponse_VerificationToken, *v.VerificationToken)
+	}
+}
+func (v *VerifyDomainIdentityOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.VerifyDomainIdentityResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.VerifyDomainIdentityResponse_VerificationToken:
+			v.VerificationToken = new(string)
+			return d.ReadString(schemas.VerifyDomainIdentityResponse_VerificationToken, v.VerificationToken)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationVerifyDomainIdentityMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpVerifyDomainIdentity{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.VerifyDomainIdentity, schemas.VerifyDomainIdentityRequest, schemas.VerifyDomainIdentityResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpVerifyDomainIdentity{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.VerifyDomainIdentity, schemas.VerifyDomainIdentityRequest, schemas.VerifyDomainIdentityResponse), output: &VerifyDomainIdentityOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpVerifyDomainIdentityValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opVerifyDomainIdentity(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -127,14 +135,11 @@ func (c *Client) addOperationVerifyDomainIdentityMiddlewares(stack *middleware.S
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opVerifyDomainIdentity(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "VerifyDomainIdentity",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

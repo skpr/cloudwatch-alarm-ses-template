@@ -5,34 +5,36 @@ package ses
 import (
 	"context"
 	"fmt"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
 	"github.com/aws/aws-sdk-go-v2/service/ses/types"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
 	smithytime "github.com/aws/smithy-go/time"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 	smithywaiter "github.com/aws/smithy-go/waiter"
-	"github.com/jmespath/go-jmespath"
 	"time"
 )
 
 // Given a list of identities (email addresses and/or domains), returns the
 // verification status and (for domain identities) the verification token for each
-// identity. The verification status of an email address is "Pending" until the
-// email address owner clicks the link within the verification email that Amazon
-// SES sent to that address. If the email address owner clicks the link within 24
-// hours, the verification status of the email address changes to "Success". If the
-// link is not clicked within 24 hours, the verification status changes to
-// "Failed." In that case, if you still want to verify the email address, you must
-// restart the verification process from the beginning. For domain identities, the
-// domain's verification status is "Pending" as Amazon SES searches for the
-// required TXT record in the DNS settings of the domain. When Amazon SES detects
-// the record, the domain's verification status changes to "Success". If Amazon SES
-// is unable to detect the record within 72 hours, the domain's verification status
-// changes to "Failed." In that case, if you still want to verify the domain, you
-// must restart the verification process from the beginning. This operation is
-// throttled at one request per second and can only get verification attributes for
-// up to 100 identities at a time.
+// identity.
+//
+// The verification status of an email address is "Pending" until the email
+// address owner clicks the link within the verification email that Amazon SES sent
+// to that address. If the email address owner clicks the link within 24 hours, the
+// verification status of the email address changes to "Success". If the link is
+// not clicked within 24 hours, the verification status changes to "Failed." In
+// that case, to verify the email address, you must restart the verification
+// process from the beginning.
+//
+// For domain identities, the domain's verification status is "Pending" as Amazon
+// SES searches for the required TXT record in the DNS settings of the domain. When
+// Amazon SES detects the record, the domain's verification status changes to
+// "Success". If Amazon SES is unable to detect the record within 72 hours, the
+// domain's verification status changes to "Failed." In that case, to verify the
+// domain, you must restart the verification process from the beginning.
+//
+// This operation is throttled at one request per second and can only get
+// verification attributes for up to 100 identities at a time.
 func (c *Client) GetIdentityVerificationAttributes(ctx context.Context, params *GetIdentityVerificationAttributesInput, optFns ...func(*Options)) (*GetIdentityVerificationAttributesOutput, error) {
 	if params == nil {
 		params = &GetIdentityVerificationAttributesInput{}
@@ -50,9 +52,9 @@ func (c *Client) GetIdentityVerificationAttributes(ctx context.Context, params *
 
 // Represents a request to return the Amazon SES verification status of a list of
 // identities. For domain identities, this request also returns the verification
-// token. For information about verifying identities with Amazon SES, see the
-// Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/verify-addresses-and-domains.html).
+// token. For information about verifying identities with Amazon SES, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html
 type GetIdentityVerificationAttributesInput struct {
 
 	// A list of identities.
@@ -61,6 +63,18 @@ type GetIdentityVerificationAttributesInput struct {
 	Identities []string
 
 	noSmithyDocumentSerde
+}
+
+func (v *GetIdentityVerificationAttributesInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.GetIdentityVerificationAttributesRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *GetIdentityVerificationAttributesInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Identities != nil {
+		serializeIdentityList(s, schemas.GetIdentityVerificationAttributesRequest_Identities, v.Identities)
+	}
 }
 
 // The Amazon SES verification status of a list of identities. For domain
@@ -78,55 +92,47 @@ type GetIdentityVerificationAttributesOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *GetIdentityVerificationAttributesOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.GetIdentityVerificationAttributesResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *GetIdentityVerificationAttributesOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.VerificationAttributes != nil {
+		serializeVerificationAttributes(s, schemas.GetIdentityVerificationAttributesResponse_VerificationAttributes, v.VerificationAttributes)
+	}
+}
+func (v *GetIdentityVerificationAttributesOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.GetIdentityVerificationAttributesResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.GetIdentityVerificationAttributesResponse_VerificationAttributes:
+			return deserializeVerificationAttributes(d, schemas.GetIdentityVerificationAttributesResponse_VerificationAttributes, &v.VerificationAttributes)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationGetIdentityVerificationAttributesMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpGetIdentityVerificationAttributes{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.GetIdentityVerificationAttributes, schemas.GetIdentityVerificationAttributesRequest, schemas.GetIdentityVerificationAttributesResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpGetIdentityVerificationAttributes{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.GetIdentityVerificationAttributes, schemas.GetIdentityVerificationAttributesRequest, schemas.GetIdentityVerificationAttributesResponse), output: &GetIdentityVerificationAttributesOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpGetIdentityVerificationAttributesValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opGetIdentityVerificationAttributes(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -138,16 +144,14 @@ func (c *Client) addOperationGetIdentityVerificationAttributesMiddlewares(stack 
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
+	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
 	return nil
 }
-
-// GetIdentityVerificationAttributesAPIClient is a client that implements the
-// GetIdentityVerificationAttributes operation.
-type GetIdentityVerificationAttributesAPIClient interface {
-	GetIdentityVerificationAttributes(context.Context, *GetIdentityVerificationAttributesInput, ...func(*Options)) (*GetIdentityVerificationAttributesOutput, error)
-}
-
-var _ GetIdentityVerificationAttributesAPIClient = (*Client)(nil)
 
 // IdentityExistsWaiterOptions are waiter options for IdentityExistsWaiter
 type IdentityExistsWaiterOptions struct {
@@ -155,16 +159,25 @@ type IdentityExistsWaiterOptions struct {
 	// Set of options to modify how an operation is invoked. These apply to all
 	// operations invoked for this client. Use functional options on operation call to
 	// modify this list for per operation behavior.
+	//
+	// Passing options here is functionally equivalent to passing values to this
+	// config's ClientOptions field that extend the inner client's APIOptions directly.
 	APIOptions []func(*middleware.Stack) error
+
+	// Functional options to be passed to all operations invoked by this client.
+	//
+	// Function values that modify the inner APIOptions are applied after the waiter
+	// config's own APIOptions modifiers.
+	ClientOptions []func(*Options)
 
 	// MinDelay is the minimum amount of time to delay between retries. If unset,
 	// IdentityExistsWaiter will use default minimum delay of 3 seconds. Note that
 	// MinDelay must resolve to a value lesser than or equal to the MaxDelay.
 	MinDelay time.Duration
 
-	// MaxDelay is the maximum amount of time to delay between retries. If unset or set
-	// to zero, IdentityExistsWaiter will use default max delay of 120 seconds. Note
-	// that MaxDelay must resolve to value greater than or equal to the MinDelay.
+	// MaxDelay is the maximum amount of time to delay between retries. If unset or
+	// set to zero, IdentityExistsWaiter will use default max delay of 120 seconds.
+	// Note that MaxDelay must resolve to value greater than or equal to the MinDelay.
 	MaxDelay time.Duration
 
 	// LogWaitAttempts is used to enable logging for waiter retry attempts
@@ -172,12 +185,13 @@ type IdentityExistsWaiterOptions struct {
 
 	// Retryable is function that can be used to override the service defined
 	// waiter-behavior based on operation output, or returned error. This function is
-	// used by the waiter to decide if a state is retryable or a terminal state. By
-	// default service-modeled logic will populate this option. This option can thus be
-	// used to define a custom waiter state with fall-back to service-modeled waiter
-	// state mutators.The function returns an error in case of a failure state. In case
-	// of retry state, this function returns a bool value of true and nil error, while
-	// in case of success it returns a bool value of false and nil error.
+	// used by the waiter to decide if a state is retryable or a terminal state.
+	//
+	// By default service-modeled logic will populate this option. This option can
+	// thus be used to define a custom waiter state with fall-back to service-modeled
+	// waiter state mutators.The function returns an error in case of a failure state.
+	// In case of retry state, this function returns a bool value of true and nil
+	// error, while in case of success it returns a bool value of false and nil error.
 	Retryable func(context.Context, *GetIdentityVerificationAttributesInput, *GetIdentityVerificationAttributesOutput, error) (bool, error)
 }
 
@@ -254,7 +268,16 @@ func (w *IdentityExistsWaiter) WaitForOutput(ctx context.Context, params *GetIde
 		}
 
 		out, err := w.client.GetIdentityVerificationAttributes(ctx, params, func(o *Options) {
+			baseOpts := []func(*Options){
+				addIsWaiterUserAgent,
+			}
 			o.APIOptions = append(o.APIOptions, apiOptions...)
+			for _, opt := range baseOpts {
+				opt(o)
+			}
+			for _, opt := range options.ClientOptions {
+				opt(o)
+			}
 		})
 
 		retryable, err := options.Retryable(ctx, params, out, err)
@@ -290,29 +313,18 @@ func (w *IdentityExistsWaiter) WaitForOutput(ctx context.Context, params *GetIde
 func identityExistsStateRetryable(ctx context.Context, input *GetIdentityVerificationAttributesInput, output *GetIdentityVerificationAttributesOutput, err error) (bool, error) {
 
 	if err == nil {
-		pathValue, err := jmespath.Search("VerificationAttributes.*.VerificationStatus", output)
-		if err != nil {
-			return false, fmt.Errorf("error evaluating waiter state: %w", err)
+		v1 := output.VerificationAttributes
+		var v2 []types.VerificationStatus
+		for _, v := range v1 {
+			v3 := v.VerificationStatus
+			v2 = append(v2, v3)
 		}
-
 		expectedValue := "Success"
-		var match = true
-		listOfValues, ok := pathValue.([]interface{})
-		if !ok {
-			return false, fmt.Errorf("waiter comparator expected list got %T", pathValue)
-		}
-
-		if len(listOfValues) == 0 {
-			match = false
-		}
-		for _, v := range listOfValues {
-			value, ok := v.(string)
-			if !ok {
-				return false, fmt.Errorf("waiter comparator expected string value, got %T", pathValue)
-			}
-
-			if string(value) != expectedValue {
+		match := len(v2) > 0
+		for _, v := range v2 {
+			if string(v) != expectedValue {
 				match = false
+				break
 			}
 		}
 
@@ -321,14 +333,16 @@ func identityExistsStateRetryable(ctx context.Context, input *GetIdentityVerific
 		}
 	}
 
+	if err != nil {
+		return false, err
+	}
 	return true, nil
 }
 
-func newServiceMetadataMiddleware_opGetIdentityVerificationAttributes(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "GetIdentityVerificationAttributes",
-	}
+// GetIdentityVerificationAttributesAPIClient is a client that implements the
+// GetIdentityVerificationAttributes operation.
+type GetIdentityVerificationAttributesAPIClient interface {
+	GetIdentityVerificationAttributes(context.Context, *GetIdentityVerificationAttributesInput, ...func(*Options)) (*GetIdentityVerificationAttributesOutput, error)
 }
+
+var _ GetIdentityVerificationAttributesAPIClient = (*Client)(nil)
