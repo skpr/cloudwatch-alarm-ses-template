@@ -4,11 +4,10 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
 	"github.com/aws/aws-sdk-go-v2/service/ses/types"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Sets an Amazon Simple Notification Service (Amazon SNS) topic to use when
@@ -16,10 +15,13 @@ import (
 // identity, such as an email address or domain. When you send an email that uses
 // the chosen identity in the Source field, Amazon SES sends notifications to the
 // topic you specified. You can send bounce, complaint, or delivery notifications
-// (or any combination of the three) to the Amazon SNS topic that you specify. You
-// can execute this operation no more than once per second. For more information
-// about feedback notification, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/notifications.html).
+// (or any combination of the three) to the Amazon SNS topic that you specify.
+//
+// You can execute this operation no more than once per second.
+//
+// For more information about feedback notification, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications.html
 func (c *Client) SetIdentityNotificationTopic(ctx context.Context, params *SetIdentityNotificationTopicInput, optFns ...func(*Options)) (*SetIdentityNotificationTopicOutput, error) {
 	if params == nil {
 		params = &SetIdentityNotificationTopicInput{}
@@ -35,24 +37,26 @@ func (c *Client) SetIdentityNotificationTopic(ctx context.Context, params *SetId
 	return out, nil
 }
 
-// Represents a request to specify the Amazon SNS topic to which Amazon SES will
-// publish bounce, complaint, or delivery notifications for emails sent with that
-// identity as the Source. For information about Amazon SES notifications, see the
-// Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/notifications-via-sns.html).
+// Represents a request to specify the Amazon SNS topic to which Amazon SES
+// publishes bounce, complaint, or delivery notifications for emails sent with that
+// identity as the source. For information about Amazon SES notifications, see the [Amazon SES Developer Guide]
+// .
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-sns.html
 type SetIdentityNotificationTopicInput struct {
 
-	// The identity (email address or domain) that you want to set the Amazon SNS topic
-	// for. You can only specify a verified identity for this parameter. You can
-	// specify an identity by using its name or by using its Amazon Resource Name
-	// (ARN). The following examples are all valid identities: sender@example.com,
-	// example.com, arn:aws:ses:us-east-1:123456789012:identity/example.com.
+	// The identity (email address or domain) for the Amazon SNS topic.
+	//
+	// You can only specify a verified identity for this parameter.
+	//
+	// You can specify an identity by using its name or by using its Amazon Resource
+	// Name (ARN). The following examples are all valid identities: sender@example.com
+	// , example.com , arn:aws:ses:us-east-1:123456789012:identity/example.com .
 	//
 	// This member is required.
 	Identity *string
 
-	// The type of notifications that will be published to the specified Amazon SNS
-	// topic.
+	// The type of notifications that are published to the specified Amazon SNS topic.
 	//
 	// This member is required.
 	NotificationType types.NotificationType
@@ -65,6 +69,24 @@ type SetIdentityNotificationTopicInput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *SetIdentityNotificationTopicInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SetIdentityNotificationTopicRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SetIdentityNotificationTopicInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Identity != nil {
+		s.WriteString(schemas.SetIdentityNotificationTopicRequest_Identity, *v.Identity)
+	}
+	if v.NotificationType != "" {
+		s.WriteString(schemas.SetIdentityNotificationTopicRequest_NotificationType, string(v.NotificationType))
+	}
+	if v.SnsTopic != nil {
+		s.WriteString(schemas.SetIdentityNotificationTopicRequest_SnsTopic, *v.SnsTopic)
+	}
+}
+
 // An empty element returned on a successful request.
 type SetIdentityNotificationTopicOutput struct {
 	// Metadata pertaining to the operation's result.
@@ -73,55 +95,42 @@ type SetIdentityNotificationTopicOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *SetIdentityNotificationTopicOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SetIdentityNotificationTopicResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SetIdentityNotificationTopicOutput) SerializeMembers(s smithy.ShapeSerializer) {
+}
+func (v *SetIdentityNotificationTopicOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.SetIdentityNotificationTopicResponse, func(s *smithy.Schema) error {
+		switch s {
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationSetIdentityNotificationTopicMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpSetIdentityNotificationTopic{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.SetIdentityNotificationTopic, schemas.SetIdentityNotificationTopicRequest, schemas.SetIdentityNotificationTopicResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpSetIdentityNotificationTopic{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.SetIdentityNotificationTopic, schemas.SetIdentityNotificationTopicRequest, schemas.SetIdentityNotificationTopicResponse), output: &SetIdentityNotificationTopicOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpSetIdentityNotificationTopicValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opSetIdentityNotificationTopic(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -133,14 +142,11 @@ func (c *Client) addOperationSetIdentityNotificationTopicMiddlewares(stack *midd
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opSetIdentityNotificationTopic(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "SetIdentityNotificationTopic",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

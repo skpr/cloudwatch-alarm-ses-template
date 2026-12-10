@@ -4,14 +4,14 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
-// Provides the sending limits for the Amazon SES account. You can execute this
-// operation no more than once per second.
+// Provides the sending limits for the Amazon SES account.
+//
+// You can execute this operation no more than once per second.
 func (c *Client) GetSendQuota(ctx context.Context, params *GetSendQuotaInput, optFns ...func(*Options)) (*GetSendQuotaOutput, error) {
 	if params == nil {
 		params = &GetSendQuotaInput{}
@@ -31,6 +31,22 @@ type GetSendQuotaInput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *GetSendQuotaInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(nil)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *GetSendQuotaInput) SerializeMembers(s smithy.ShapeSerializer) {
+}
+func (v *GetSendQuotaInput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, nil, func(s *smithy.Schema) error {
+		switch s {
+		}
+		return nil
+	})
+}
+
 // Represents your Amazon SES daily sending quota, maximum send rate, and the
 // number of emails you have sent in the last 24 hours.
 type GetSendQuotaOutput struct {
@@ -40,8 +56,10 @@ type GetSendQuotaOutput struct {
 	Max24HourSend float64
 
 	// The maximum number of emails that Amazon SES can accept from the user's account
-	// per second. The rate at which Amazon SES accepts the user's messages might be
-	// less than the maximum send rate.
+	// per second.
+	//
+	// The rate at which Amazon SES accepts the user's messages might be less than the
+	// maximum send rate.
 	MaxSendRate float64
 
 	// The number of emails sent during the previous 24 hours.
@@ -53,52 +71,54 @@ type GetSendQuotaOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *GetSendQuotaOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.GetSendQuotaResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *GetSendQuotaOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Max24HourSend != 0 {
+		s.WriteFloat64(schemas.GetSendQuotaResponse_Max24HourSend, v.Max24HourSend)
+	}
+	if v.MaxSendRate != 0 {
+		s.WriteFloat64(schemas.GetSendQuotaResponse_MaxSendRate, v.MaxSendRate)
+	}
+	if v.SentLast24Hours != 0 {
+		s.WriteFloat64(schemas.GetSendQuotaResponse_SentLast24Hours, v.SentLast24Hours)
+	}
+}
+func (v *GetSendQuotaOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.GetSendQuotaResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.GetSendQuotaResponse_Max24HourSend:
+			return d.ReadFloat64(schemas.GetSendQuotaResponse_Max24HourSend, &v.Max24HourSend)
+		case schemas.GetSendQuotaResponse_MaxSendRate:
+			return d.ReadFloat64(schemas.GetSendQuotaResponse_MaxSendRate, &v.MaxSendRate)
+		case schemas.GetSendQuotaResponse_SentLast24Hours:
+			return d.ReadFloat64(schemas.GetSendQuotaResponse_SentLast24Hours, &v.SentLast24Hours)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationGetSendQuotaMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpGetSendQuota{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.GetSendQuota, nil, schemas.GetSendQuotaResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpGetSendQuota{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.GetSendQuota, nil, schemas.GetSendQuotaResponse), output: &GetSendQuotaOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opGetSendQuota(options.Region), middleware.Before); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -110,14 +130,11 @@ func (c *Client) addOperationGetSendQuotaMiddlewares(stack *middleware.Stack, op
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opGetSendQuota(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "GetSendQuota",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

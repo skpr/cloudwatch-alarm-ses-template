@@ -4,20 +4,24 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
 	"github.com/aws/aws-sdk-go-v2/service/ses/types"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Generates and sends a bounce message to the sender of an email you received
-// through Amazon SES. You can only use this API on an email up to 24 hours after
-// you receive it. You cannot use this API to send generic bounces for mail that
-// was not received by Amazon SES. For information about receiving email through
-// Amazon SES, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/receiving-email.html).
+// through Amazon SES. You can only use this operation on an email up to 24 hours
+// after you receive it.
+//
+// You cannot use this operation to send generic bounces for mail that was not
+// received by Amazon SES.
+//
+// For information about receiving email through Amazon SES, see the [Amazon SES Developer Guide].
+//
 // You can execute this operation no more than once per second.
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/receiving-email.html
 func (c *Client) SendBounce(ctx context.Context, params *SendBounceInput, optFns ...func(*Options)) (*SendBounceOutput, error) {
 	if params == nil {
 		params = &SendBounceInput{}
@@ -58,19 +62,49 @@ type SendBounceInput struct {
 	// This parameter is used only for sending authorization. It is the ARN of the
 	// identity that is associated with the sending authorization policy that permits
 	// you to use the address in the "From" header of the bounce. For more information
-	// about sending authorization, see the Amazon SES Developer Guide
-	// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/sending-authorization.html).
+	// about sending authorization, see the [Amazon SES Developer Guide].
+	//
+	// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/sending-authorization.html
 	BounceSenderArn *string
 
 	// Human-readable text for the bounce message to explain the failure. If not
-	// specified, the text will be auto-generated based on the bounced recipient
+	// specified, the text is auto-generated based on the bounced recipient
 	// information.
 	Explanation *string
 
-	// Message-related DSN fields. If not specified, Amazon SES will choose the values.
+	// Message-related DSN fields. If not specified, Amazon SES chooses the values.
 	MessageDsn *types.MessageDsn
 
 	noSmithyDocumentSerde
+}
+
+func (v *SendBounceInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SendBounceRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SendBounceInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.BounceSender != nil {
+		s.WriteString(schemas.SendBounceRequest_BounceSender, *v.BounceSender)
+	}
+	if v.BounceSenderArn != nil {
+		s.WriteString(schemas.SendBounceRequest_BounceSenderArn, *v.BounceSenderArn)
+	}
+	if v.BouncedRecipientInfoList != nil {
+		serializeBouncedRecipientInfoList(s, schemas.SendBounceRequest_BouncedRecipientInfoList, v.BouncedRecipientInfoList)
+	}
+	if v.Explanation != nil {
+		s.WriteString(schemas.SendBounceRequest_Explanation, *v.Explanation)
+	}
+	if v.MessageDsn != nil {
+		s.WriteStruct(schemas.SendBounceRequest_MessageDsn)
+		v.MessageDsn.SerializeMembers(s)
+		s.CloseStruct()
+	}
+	if v.OriginalMessageId != nil {
+		s.WriteString(schemas.SendBounceRequest_OriginalMessageId, *v.OriginalMessageId)
+	}
 }
 
 // Represents a unique message ID.
@@ -85,55 +119,48 @@ type SendBounceOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *SendBounceOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SendBounceResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SendBounceOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.MessageId != nil {
+		s.WriteString(schemas.SendBounceResponse_MessageId, *v.MessageId)
+	}
+}
+func (v *SendBounceOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.SendBounceResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.SendBounceResponse_MessageId:
+			v.MessageId = new(string)
+			return d.ReadString(schemas.SendBounceResponse_MessageId, v.MessageId)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationSendBounceMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpSendBounce{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.SendBounce, schemas.SendBounceRequest, schemas.SendBounceResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpSendBounce{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.SendBounce, schemas.SendBounceRequest, schemas.SendBounceResponse), output: &SendBounceOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpSendBounceValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opSendBounce(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -145,14 +172,11 @@ func (c *Client) addOperationSendBounceMiddlewares(stack *middleware.Stack, opti
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opSendBounce(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "SendBounce",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

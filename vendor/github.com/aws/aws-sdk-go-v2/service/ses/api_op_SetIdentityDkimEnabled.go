@@ -4,24 +4,30 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Enables or disables Easy DKIM signing of email sent from an identity. If Easy
 // DKIM signing is enabled for a domain, then Amazon SES uses DKIM to sign all
 // email that it sends from addresses on that domain. If Easy DKIM signing is
 // enabled for an email address, then Amazon SES uses DKIM to sign all email it
-// sends from that address. For email addresses (for example, user@example.com),
-// you can only enable DKIM signing if the corresponding domain (in this case,
-// example.com) has been set up to use Easy DKIM. You can enable DKIM signing for
-// an identity at any time after you start the verification process for the
-// identity, even if the verification process isn't complete. You can execute this
-// operation no more than once per second. For more information about Easy DKIM
-// signing, go to the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/easy-dkim.html).
+// sends from that address.
+//
+// For email addresses (for example, user@example.com ), you can only enable DKIM
+// signing if the corresponding domain (in this case, example.com ) has been set up
+// to use Easy DKIM.
+//
+// You can enable DKIM signing for an identity at any time after you start the
+// verification process for the identity, even if the verification process isn't
+// complete.
+//
+// You can execute this operation no more than once per second.
+//
+// For more information about Easy DKIM signing, go to the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim-easy.html
 func (c *Client) SetIdentityDkimEnabled(ctx context.Context, params *SetIdentityDkimEnabledInput, optFns ...func(*Options)) (*SetIdentityDkimEnabledOutput, error) {
 	if params == nil {
 		params = &SetIdentityDkimEnabledInput{}
@@ -38,13 +44,13 @@ func (c *Client) SetIdentityDkimEnabled(ctx context.Context, params *SetIdentity
 }
 
 // Represents a request to enable or disable Amazon SES Easy DKIM signing for an
-// identity. For more information about setting up Easy DKIM, see the Amazon SES
-// Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/easy-dkim.html).
+// identity. For more information about setting up Easy DKIM, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim-easy.html
 type SetIdentityDkimEnabledInput struct {
 
-	// Sets whether DKIM signing is enabled for an identity. Set to true to enable DKIM
-	// signing for this identity; false to disable it.
+	// Sets whether DKIM signing is enabled for an identity. Set to true to enable
+	// DKIM signing for this identity; false to disable it.
 	//
 	// This member is required.
 	DkimEnabled bool
@@ -57,6 +63,19 @@ type SetIdentityDkimEnabledInput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *SetIdentityDkimEnabledInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SetIdentityDkimEnabledRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SetIdentityDkimEnabledInput) SerializeMembers(s smithy.ShapeSerializer) {
+	s.WriteBool(schemas.SetIdentityDkimEnabledRequest_DkimEnabled, v.DkimEnabled)
+	if v.Identity != nil {
+		s.WriteString(schemas.SetIdentityDkimEnabledRequest_Identity, *v.Identity)
+	}
+}
+
 // An empty element returned on a successful request.
 type SetIdentityDkimEnabledOutput struct {
 	// Metadata pertaining to the operation's result.
@@ -65,55 +84,42 @@ type SetIdentityDkimEnabledOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *SetIdentityDkimEnabledOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SetIdentityDkimEnabledResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SetIdentityDkimEnabledOutput) SerializeMembers(s smithy.ShapeSerializer) {
+}
+func (v *SetIdentityDkimEnabledOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.SetIdentityDkimEnabledResponse, func(s *smithy.Schema) error {
+		switch s {
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationSetIdentityDkimEnabledMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpSetIdentityDkimEnabled{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.SetIdentityDkimEnabled, schemas.SetIdentityDkimEnabledRequest, schemas.SetIdentityDkimEnabledResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpSetIdentityDkimEnabled{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.SetIdentityDkimEnabled, schemas.SetIdentityDkimEnabledRequest, schemas.SetIdentityDkimEnabledResponse), output: &SetIdentityDkimEnabledOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpSetIdentityDkimEnabledValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opSetIdentityDkimEnabled(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -125,14 +131,11 @@ func (c *Client) addOperationSetIdentityDkimEnabledMiddlewares(stack *middleware
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opSetIdentityDkimEnabled(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "SetIdentityDkimEnabled",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }
