@@ -4,19 +4,21 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
 	"github.com/aws/aws-sdk-go-v2/service/ses/types"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Given an identity (an email address or a domain), sets whether Amazon SES
 // includes the original email headers in the Amazon Simple Notification Service
-// (Amazon SNS) notifications of a specified type. You can execute this operation
-// no more than once per second. For more information about using notifications
-// with Amazon SES, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/notifications.html).
+// (Amazon SNS) notifications of a specified type.
+//
+// You can execute this operation no more than once per second.
+//
+// For more information about using notifications with Amazon SES, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications.html
 func (c *Client) SetIdentityHeadersInNotificationsEnabled(ctx context.Context, params *SetIdentityHeadersInNotificationsEnabledInput, optFns ...func(*Options)) (*SetIdentityHeadersInNotificationsEnabledOutput, error) {
 	if params == nil {
 		params = &SetIdentityHeadersInNotificationsEnabledInput{}
@@ -34,22 +36,24 @@ func (c *Client) SetIdentityHeadersInNotificationsEnabled(ctx context.Context, p
 
 // Represents a request to set whether Amazon SES includes the original email
 // headers in the Amazon SNS notifications of a specified type. For information
-// about notifications, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/notifications-via-sns.html).
+// about notifications, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-sns.html
 type SetIdentityHeadersInNotificationsEnabledInput struct {
 
 	// Sets whether Amazon SES includes the original email headers in Amazon SNS
-	// notifications of the specified notification type. A value of true specifies that
-	// Amazon SES will include headers in notifications, and a value of false specifies
-	// that Amazon SES will not include headers in notifications. This value can only
-	// be set when NotificationType is already set to use a particular Amazon SNS
-	// topic.
+	// notifications of the specified notification type. A value of true specifies
+	// that Amazon SES includes headers in notifications, and a value of false
+	// specifies that Amazon SES does not include headers in notifications.
+	//
+	// This value can only be set when NotificationType is already set to use a
+	// particular Amazon SNS topic.
 	//
 	// This member is required.
 	Enabled bool
 
 	// The identity for which to enable or disable headers in notifications. Examples:
-	// user@example.com, example.com.
+	// user@example.com , example.com .
 	//
 	// This member is required.
 	Identity *string
@@ -62,6 +66,22 @@ type SetIdentityHeadersInNotificationsEnabledInput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *SetIdentityHeadersInNotificationsEnabledInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SetIdentityHeadersInNotificationsEnabledRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SetIdentityHeadersInNotificationsEnabledInput) SerializeMembers(s smithy.ShapeSerializer) {
+	s.WriteBool(schemas.SetIdentityHeadersInNotificationsEnabledRequest_Enabled, v.Enabled)
+	if v.Identity != nil {
+		s.WriteString(schemas.SetIdentityHeadersInNotificationsEnabledRequest_Identity, *v.Identity)
+	}
+	if v.NotificationType != "" {
+		s.WriteString(schemas.SetIdentityHeadersInNotificationsEnabledRequest_NotificationType, string(v.NotificationType))
+	}
+}
+
 // An empty element returned on a successful request.
 type SetIdentityHeadersInNotificationsEnabledOutput struct {
 	// Metadata pertaining to the operation's result.
@@ -70,55 +90,42 @@ type SetIdentityHeadersInNotificationsEnabledOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *SetIdentityHeadersInNotificationsEnabledOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SetIdentityHeadersInNotificationsEnabledResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SetIdentityHeadersInNotificationsEnabledOutput) SerializeMembers(s smithy.ShapeSerializer) {
+}
+func (v *SetIdentityHeadersInNotificationsEnabledOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.SetIdentityHeadersInNotificationsEnabledResponse, func(s *smithy.Schema) error {
+		switch s {
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationSetIdentityHeadersInNotificationsEnabledMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpSetIdentityHeadersInNotificationsEnabled{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.SetIdentityHeadersInNotificationsEnabled, schemas.SetIdentityHeadersInNotificationsEnabledRequest, schemas.SetIdentityHeadersInNotificationsEnabledResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpSetIdentityHeadersInNotificationsEnabled{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.SetIdentityHeadersInNotificationsEnabled, schemas.SetIdentityHeadersInNotificationsEnabledRequest, schemas.SetIdentityHeadersInNotificationsEnabledResponse), output: &SetIdentityHeadersInNotificationsEnabledOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpSetIdentityHeadersInNotificationsEnabledValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opSetIdentityHeadersInNotificationsEnabled(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -130,14 +137,11 @@ func (c *Client) addOperationSetIdentityHeadersInNotificationsEnabledMiddlewares
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opSetIdentityHeadersInNotificationsEnabled(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "SetIdentityHeadersInNotificationsEnabled",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

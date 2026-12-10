@@ -4,21 +4,25 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Returns a list of sending authorization policies that are attached to the given
-// identity (an email address or a domain). This API returns only a list. If you
-// want the actual policy content, you can use GetIdentityPolicies. This API is for
-// the identity owner only. If you have not verified the identity, this API will
-// return an error. Sending authorization is a feature that enables an identity
-// owner to authorize other senders to use its identities. For information about
-// using sending authorization, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/sending-authorization.html).
+// identity (an email address or a domain). This operation returns only a list. To
+// get the actual policy content, use GetIdentityPolicies .
+//
+// This operation is for the identity owner only. If you have not verified the
+// identity, it returns an error.
+//
+// Sending authorization is a feature that enables an identity owner to authorize
+// other senders to use its identities. For information about using sending
+// authorization, see the [Amazon SES Developer Guide].
+//
 // You can execute this operation no more than once per second.
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/sending-authorization.html
 func (c *Client) ListIdentityPolicies(ctx context.Context, params *ListIdentityPoliciesInput, optFns ...func(*Options)) (*ListIdentityPoliciesOutput, error) {
 	if params == nil {
 		params = &ListIdentityPoliciesInput{}
@@ -34,23 +38,37 @@ func (c *Client) ListIdentityPolicies(ctx context.Context, params *ListIdentityP
 	return out, nil
 }
 
-// Represents a request to return a list of sending authorization policies that are
-// attached to an identity. Sending authorization is an Amazon SES feature that
+// Represents a request to return a list of sending authorization policies that
+// are attached to an identity. Sending authorization is an Amazon SES feature that
 // enables you to authorize other senders to use your identities. For information,
-// see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/sending-authorization.html).
+// see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/sending-authorization.html
 type ListIdentityPoliciesInput struct {
 
-	// The identity that is associated with the policy for which the policies will be
+	// The identity that is associated with the policy for which the policies are
 	// listed. You can specify an identity by using its name or by using its Amazon
-	// Resource Name (ARN). Examples: user@example.com, example.com,
-	// arn:aws:ses:us-east-1:123456789012:identity/example.com. To successfully call
-	// this API, you must own the identity.
+	// Resource Name (ARN). Examples: user@example.com , example.com ,
+	// arn:aws:ses:us-east-1:123456789012:identity/example.com .
+	//
+	// To successfully call this operation, you must own the identity.
 	//
 	// This member is required.
 	Identity *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *ListIdentityPoliciesInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ListIdentityPoliciesRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListIdentityPoliciesInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Identity != nil {
+		s.WriteString(schemas.ListIdentityPoliciesRequest_Identity, *v.Identity)
+	}
 }
 
 // A list of names of sending authorization policies that apply to an identity.
@@ -67,55 +85,47 @@ type ListIdentityPoliciesOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *ListIdentityPoliciesOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ListIdentityPoliciesResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListIdentityPoliciesOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.PolicyNames != nil {
+		serializePolicyNameList(s, schemas.ListIdentityPoliciesResponse_PolicyNames, v.PolicyNames)
+	}
+}
+func (v *ListIdentityPoliciesOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ListIdentityPoliciesResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ListIdentityPoliciesResponse_PolicyNames:
+			return deserializePolicyNameList(d, schemas.ListIdentityPoliciesResponse_PolicyNames, &v.PolicyNames)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationListIdentityPoliciesMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpListIdentityPolicies{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListIdentityPolicies, schemas.ListIdentityPoliciesRequest, schemas.ListIdentityPoliciesResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpListIdentityPolicies{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListIdentityPolicies, schemas.ListIdentityPoliciesRequest, schemas.ListIdentityPoliciesResponse), output: &ListIdentityPoliciesOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpListIdentityPoliciesValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opListIdentityPolicies(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -127,14 +137,11 @@ func (c *Client) addOperationListIdentityPoliciesMiddlewares(stack *middleware.S
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opListIdentityPolicies(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "ListIdentityPolicies",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

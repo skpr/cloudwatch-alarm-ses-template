@@ -4,10 +4,9 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Deprecated. Use the ListIdentities operation to list the email addresses and
@@ -31,8 +30,24 @@ type ListVerifiedEmailAddressesInput struct {
 	noSmithyDocumentSerde
 }
 
-// A list of email addresses that you have verified with Amazon SES under your AWS
-// account.
+func (v *ListVerifiedEmailAddressesInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(nil)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListVerifiedEmailAddressesInput) SerializeMembers(s smithy.ShapeSerializer) {
+}
+func (v *ListVerifiedEmailAddressesInput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, nil, func(s *smithy.Schema) error {
+		switch s {
+		}
+		return nil
+	})
+}
+
+// A list of email addresses that you have verified with Amazon SES under your
+// Amazon Web Services account.
 type ListVerifiedEmailAddressesOutput struct {
 
 	// A list of email addresses that have been verified.
@@ -44,52 +59,44 @@ type ListVerifiedEmailAddressesOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *ListVerifiedEmailAddressesOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ListVerifiedEmailAddressesResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListVerifiedEmailAddressesOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.VerifiedEmailAddresses != nil {
+		serializeAddressList(s, schemas.ListVerifiedEmailAddressesResponse_VerifiedEmailAddresses, v.VerifiedEmailAddresses)
+	}
+}
+func (v *ListVerifiedEmailAddressesOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ListVerifiedEmailAddressesResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ListVerifiedEmailAddressesResponse_VerifiedEmailAddresses:
+			return deserializeAddressList(d, schemas.ListVerifiedEmailAddressesResponse_VerifiedEmailAddresses, &v.VerifiedEmailAddresses)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationListVerifiedEmailAddressesMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpListVerifiedEmailAddresses{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListVerifiedEmailAddresses, nil, schemas.ListVerifiedEmailAddressesResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpListVerifiedEmailAddresses{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListVerifiedEmailAddresses, nil, schemas.ListVerifiedEmailAddressesResponse), output: &ListVerifiedEmailAddressesOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opListVerifiedEmailAddresses(options.Region), middleware.Before); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -101,14 +108,11 @@ func (c *Client) addOperationListVerifiedEmailAddressesMiddlewares(stack *middle
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opListVerifiedEmailAddresses(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "ListVerifiedEmailAddresses",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

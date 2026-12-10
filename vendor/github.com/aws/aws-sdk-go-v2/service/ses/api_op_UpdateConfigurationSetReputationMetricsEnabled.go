@@ -4,17 +4,18 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
-// Enables or disables the publishing of reputation metrics for emails sent using a
-// specific configuration set in a given AWS Region. Reputation metrics include
-// bounce and complaint rates. These metrics are published to Amazon CloudWatch. By
-// using CloudWatch, you can create alarms when bounce or complaint rates exceed
-// certain thresholds. You can execute this operation no more than once per second.
+// Enables or disables the publishing of reputation metrics for emails sent using
+// a specific configuration set in a given Amazon Web Services Region. Reputation
+// metrics include bounce and complaint rates. These metrics are published to
+// Amazon CloudWatch. By using CloudWatch, you can create alarms when bounce or
+// complaint rates exceed certain thresholds.
+//
+// You can execute this operation no more than once per second.
 func (c *Client) UpdateConfigurationSetReputationMetricsEnabled(ctx context.Context, params *UpdateConfigurationSetReputationMetricsEnabledInput, optFns ...func(*Options)) (*UpdateConfigurationSetReputationMetricsEnabledOutput, error) {
 	if params == nil {
 		params = &UpdateConfigurationSetReputationMetricsEnabledInput{}
@@ -34,18 +35,31 @@ func (c *Client) UpdateConfigurationSetReputationMetricsEnabled(ctx context.Cont
 // configuration set.
 type UpdateConfigurationSetReputationMetricsEnabledInput struct {
 
-	// The name of the configuration set that you want to update.
+	// The name of the configuration set to update.
 	//
 	// This member is required.
 	ConfigurationSetName *string
 
-	// Describes whether or not Amazon SES will publish reputation metrics for the
+	// Describes whether or not Amazon SES publishes reputation metrics for the
 	// configuration set, such as bounce and complaint rates, to Amazon CloudWatch.
 	//
 	// This member is required.
 	Enabled bool
 
 	noSmithyDocumentSerde
+}
+
+func (v *UpdateConfigurationSetReputationMetricsEnabledInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.UpdateConfigurationSetReputationMetricsEnabledRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *UpdateConfigurationSetReputationMetricsEnabledInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.ConfigurationSetName != nil {
+		s.WriteString(schemas.UpdateConfigurationSetReputationMetricsEnabledRequest_ConfigurationSetName, *v.ConfigurationSetName)
+	}
+	s.WriteBool(schemas.UpdateConfigurationSetReputationMetricsEnabledRequest_Enabled, v.Enabled)
 }
 
 type UpdateConfigurationSetReputationMetricsEnabledOutput struct {
@@ -55,55 +69,42 @@ type UpdateConfigurationSetReputationMetricsEnabledOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *UpdateConfigurationSetReputationMetricsEnabledOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(nil)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *UpdateConfigurationSetReputationMetricsEnabledOutput) SerializeMembers(s smithy.ShapeSerializer) {
+}
+func (v *UpdateConfigurationSetReputationMetricsEnabledOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, nil, func(s *smithy.Schema) error {
+		switch s {
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationUpdateConfigurationSetReputationMetricsEnabledMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpUpdateConfigurationSetReputationMetricsEnabled{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.UpdateConfigurationSetReputationMetricsEnabled, schemas.UpdateConfigurationSetReputationMetricsEnabledRequest, nil)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpUpdateConfigurationSetReputationMetricsEnabled{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.UpdateConfigurationSetReputationMetricsEnabled, schemas.UpdateConfigurationSetReputationMetricsEnabledRequest, nil), output: &UpdateConfigurationSetReputationMetricsEnabledOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpUpdateConfigurationSetReputationMetricsEnabledValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opUpdateConfigurationSetReputationMetricsEnabled(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -115,14 +116,11 @@ func (c *Client) addOperationUpdateConfigurationSetReputationMetricsEnabledMiddl
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opUpdateConfigurationSetReputationMetricsEnabled(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "UpdateConfigurationSetReputationMetricsEnabled",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

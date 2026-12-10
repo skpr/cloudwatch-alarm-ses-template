@@ -4,18 +4,20 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Returns the custom email verification template for the template name you
-// specify. For more information about custom verification email templates, see
-// Using Custom Verification Email Templates
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/custom-verification-emails.html)
-// in the Amazon SES Developer Guide. You can execute this operation no more than
-// once per second.
+// specify.
+//
+// For more information about custom verification email templates, see [Using Custom Verification Email Templates] in the
+// Amazon SES Developer Guide.
+//
+// You can execute this operation no more than once per second.
+//
+// [Using Custom Verification Email Templates]: https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html#send-email-verify-address-custom
 func (c *Client) GetCustomVerificationEmailTemplate(ctx context.Context, params *GetCustomVerificationEmailTemplateInput, optFns ...func(*Options)) (*GetCustomVerificationEmailTemplateOutput, error) {
 	if params == nil {
 		params = &GetCustomVerificationEmailTemplateInput{}
@@ -34,12 +36,24 @@ func (c *Client) GetCustomVerificationEmailTemplate(ctx context.Context, params 
 // Represents a request to retrieve an existing custom verification email template.
 type GetCustomVerificationEmailTemplateInput struct {
 
-	// The name of the custom verification email template that you want to retrieve.
+	// The name of the custom verification email template to retrieve.
 	//
 	// This member is required.
 	TemplateName *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *GetCustomVerificationEmailTemplateInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.GetCustomVerificationEmailTemplateRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *GetCustomVerificationEmailTemplateInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.TemplateName != nil {
+		s.WriteString(schemas.GetCustomVerificationEmailTemplateRequest_TemplateName, *v.TemplateName)
+	}
 }
 
 // The content of the custom verification email template.
@@ -71,55 +85,78 @@ type GetCustomVerificationEmailTemplateOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *GetCustomVerificationEmailTemplateOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.GetCustomVerificationEmailTemplateResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *GetCustomVerificationEmailTemplateOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.FailureRedirectionURL != nil {
+		s.WriteString(schemas.GetCustomVerificationEmailTemplateResponse_FailureRedirectionURL, *v.FailureRedirectionURL)
+	}
+	if v.FromEmailAddress != nil {
+		s.WriteString(schemas.GetCustomVerificationEmailTemplateResponse_FromEmailAddress, *v.FromEmailAddress)
+	}
+	if v.SuccessRedirectionURL != nil {
+		s.WriteString(schemas.GetCustomVerificationEmailTemplateResponse_SuccessRedirectionURL, *v.SuccessRedirectionURL)
+	}
+	if v.TemplateContent != nil {
+		s.WriteString(schemas.GetCustomVerificationEmailTemplateResponse_TemplateContent, *v.TemplateContent)
+	}
+	if v.TemplateName != nil {
+		s.WriteString(schemas.GetCustomVerificationEmailTemplateResponse_TemplateName, *v.TemplateName)
+	}
+	if v.TemplateSubject != nil {
+		s.WriteString(schemas.GetCustomVerificationEmailTemplateResponse_TemplateSubject, *v.TemplateSubject)
+	}
+}
+func (v *GetCustomVerificationEmailTemplateOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.GetCustomVerificationEmailTemplateResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.GetCustomVerificationEmailTemplateResponse_FailureRedirectionURL:
+			v.FailureRedirectionURL = new(string)
+			return d.ReadString(schemas.GetCustomVerificationEmailTemplateResponse_FailureRedirectionURL, v.FailureRedirectionURL)
+		case schemas.GetCustomVerificationEmailTemplateResponse_FromEmailAddress:
+			v.FromEmailAddress = new(string)
+			return d.ReadString(schemas.GetCustomVerificationEmailTemplateResponse_FromEmailAddress, v.FromEmailAddress)
+		case schemas.GetCustomVerificationEmailTemplateResponse_SuccessRedirectionURL:
+			v.SuccessRedirectionURL = new(string)
+			return d.ReadString(schemas.GetCustomVerificationEmailTemplateResponse_SuccessRedirectionURL, v.SuccessRedirectionURL)
+		case schemas.GetCustomVerificationEmailTemplateResponse_TemplateContent:
+			v.TemplateContent = new(string)
+			return d.ReadString(schemas.GetCustomVerificationEmailTemplateResponse_TemplateContent, v.TemplateContent)
+		case schemas.GetCustomVerificationEmailTemplateResponse_TemplateName:
+			v.TemplateName = new(string)
+			return d.ReadString(schemas.GetCustomVerificationEmailTemplateResponse_TemplateName, v.TemplateName)
+		case schemas.GetCustomVerificationEmailTemplateResponse_TemplateSubject:
+			v.TemplateSubject = new(string)
+			return d.ReadString(schemas.GetCustomVerificationEmailTemplateResponse_TemplateSubject, v.TemplateSubject)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationGetCustomVerificationEmailTemplateMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpGetCustomVerificationEmailTemplate{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.GetCustomVerificationEmailTemplate, schemas.GetCustomVerificationEmailTemplateRequest, schemas.GetCustomVerificationEmailTemplateResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpGetCustomVerificationEmailTemplate{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.GetCustomVerificationEmailTemplate, schemas.GetCustomVerificationEmailTemplateRequest, schemas.GetCustomVerificationEmailTemplateResponse), output: &GetCustomVerificationEmailTemplateOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpGetCustomVerificationEmailTemplateValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opGetCustomVerificationEmailTemplate(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -131,14 +168,11 @@ func (c *Client) addOperationGetCustomVerificationEmailTemplateMiddlewares(stack
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opGetCustomVerificationEmailTemplate(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "GetCustomVerificationEmailTemplate",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

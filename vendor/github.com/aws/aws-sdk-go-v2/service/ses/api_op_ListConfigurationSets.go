@@ -4,23 +4,24 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
 	"github.com/aws/aws-sdk-go-v2/service/ses/types"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Provides a list of the configuration sets associated with your Amazon SES
-// account in the current AWS Region. For information about using configuration
-// sets, see Monitoring Your Amazon SES Sending Activity
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html)
-// in the Amazon SES Developer Guide. You can execute this operation no more than
-// once per second. This operation will return up to 1,000 configuration sets each
-// time it is run. If your Amazon SES account has more than 1,000 configuration
-// sets, this operation will also return a NextToken element. You can then execute
-// the ListConfigurationSets operation again, passing the NextToken parameter and
-// the value of the NextToken element to retrieve additional results.
+// account in the current Amazon Web Services Region. For information about using
+// configuration sets, see [Monitoring Your Amazon SES Sending Activity]in the Amazon SES Developer Guide.
+//
+// You can execute this operation no more than once per second. This operation
+// returns up to 1,000 configuration sets each time it is run. If your Amazon SES
+// account has more than 1,000 configuration sets, this operation also returns
+// NextToken . You can then execute the ListConfigurationSets operation again,
+// passing the NextToken parameter and the value of the NextToken element to
+// retrieve additional results.
+//
+// [Monitoring Your Amazon SES Sending Activity]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity.html
 func (c *Client) ListConfigurationSets(ctx context.Context, params *ListConfigurationSetsInput, optFns ...func(*Options)) (*ListConfigurationSetsOutput, error) {
 	if params == nil {
 		params = &ListConfigurationSetsInput{}
@@ -36,10 +37,11 @@ func (c *Client) ListConfigurationSets(ctx context.Context, params *ListConfigur
 	return out, nil
 }
 
-// Represents a request to list the configuration sets associated with your AWS
-// account. Configuration sets enable you to publish email sending events. For
-// information about using configuration sets, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html).
+// Represents a request to list the configuration sets associated with your Amazon
+// Web Services account. Configuration sets enable you to publish email sending
+// events. For information about using configuration sets, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity.html
 type ListConfigurationSetsInput struct {
 
 	// The number of configuration sets to return.
@@ -52,17 +54,33 @@ type ListConfigurationSetsInput struct {
 	noSmithyDocumentSerde
 }
 
-// A list of configuration sets associated with your AWS account. Configuration
-// sets enable you to publish email sending events. For information about using
-// configuration sets, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html).
+func (v *ListConfigurationSetsInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ListConfigurationSetsRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListConfigurationSetsInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.MaxItems != nil {
+		s.WriteInt32(schemas.ListConfigurationSetsRequest_MaxItems, *v.MaxItems)
+	}
+	if v.NextToken != nil {
+		s.WriteString(schemas.ListConfigurationSetsRequest_NextToken, *v.NextToken)
+	}
+}
+
+// A list of configuration sets associated with your Amazon Web Services account.
+// Configuration sets enable you to publish email sending events. For information
+// about using configuration sets, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity.html
 type ListConfigurationSetsOutput struct {
 
 	// A list of configuration sets.
 	ConfigurationSets []types.ConfigurationSet
 
 	// A token indicating that there are additional configuration sets available to be
-	// listed. Pass this token to successive calls of ListConfigurationSets.
+	// listed. Pass this token to successive calls of ListConfigurationSets .
 	NextToken *string
 
 	// Metadata pertaining to the operation's result.
@@ -71,52 +89,50 @@ type ListConfigurationSetsOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *ListConfigurationSetsOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ListConfigurationSetsResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ListConfigurationSetsOutput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.ConfigurationSets != nil {
+		serializeConfigurationSets(s, schemas.ListConfigurationSetsResponse_ConfigurationSets, v.ConfigurationSets)
+	}
+	if v.NextToken != nil {
+		s.WriteString(schemas.ListConfigurationSetsResponse_NextToken, *v.NextToken)
+	}
+}
+func (v *ListConfigurationSetsOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ListConfigurationSetsResponse, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ListConfigurationSetsResponse_ConfigurationSets:
+			return deserializeConfigurationSets(d, schemas.ListConfigurationSetsResponse_ConfigurationSets, &v.ConfigurationSets)
+		case schemas.ListConfigurationSetsResponse_NextToken:
+			v.NextToken = new(string)
+			return d.ReadString(schemas.ListConfigurationSetsResponse_NextToken, v.NextToken)
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationListConfigurationSetsMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpListConfigurationSets{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListConfigurationSets, schemas.ListConfigurationSetsRequest, schemas.ListConfigurationSetsResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpListConfigurationSets{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.ListConfigurationSets, schemas.ListConfigurationSetsRequest, schemas.ListConfigurationSetsResponse), output: &ListConfigurationSetsOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opListConfigurationSets(options.Region), middleware.Before); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -128,14 +144,11 @@ func (c *Client) addOperationListConfigurationSetsMiddlewares(stack *middleware.
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opListConfigurationSets(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "ListConfigurationSets",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }

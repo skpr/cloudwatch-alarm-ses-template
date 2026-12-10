@@ -4,21 +4,24 @@ package ses
 
 import (
 	"context"
-	awsmiddleware "github.com/aws/aws-sdk-go-v2/aws/middleware"
-	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/service/ses/schemas"
+	smithy "github.com/aws/smithy-go"
 	"github.com/aws/smithy-go/middleware"
-	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
 // Given an identity (an email address or a domain), enables or disables whether
 // Amazon SES forwards bounce and complaint notifications as email. Feedback
 // forwarding can only be disabled when Amazon Simple Notification Service (Amazon
-// SNS) topics are specified for both bounces and complaints. Feedback forwarding
-// does not apply to delivery notifications. Delivery notifications are only
-// available through Amazon SNS. You can execute this operation no more than once
-// per second. For more information about using notifications with Amazon SES, see
-// the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/notifications.html).
+// SNS) topics are specified for both bounces and complaints.
+//
+// Feedback forwarding does not apply to delivery notifications. Delivery
+// notifications are only available through Amazon SNS.
+//
+// You can execute this operation no more than once per second.
+//
+// For more information about using notifications with Amazon SES, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications.html
 func (c *Client) SetIdentityFeedbackForwardingEnabled(ctx context.Context, params *SetIdentityFeedbackForwardingEnabledInput, optFns ...func(*Options)) (*SetIdentityFeedbackForwardingEnabledOutput, error) {
 	if params == nil {
 		params = &SetIdentityFeedbackForwardingEnabledInput{}
@@ -34,29 +37,43 @@ func (c *Client) SetIdentityFeedbackForwardingEnabled(ctx context.Context, param
 	return out, nil
 }
 
-// Represents a request to enable or disable whether Amazon SES forwards you bounce
-// and complaint notifications through email. For information about email feedback
-// forwarding, see the Amazon SES Developer Guide
-// (https://docs.aws.amazon.com/ses/latest/DeveloperGuide/notifications-via-email.html).
+// Represents a request to enable or disable whether Amazon SES forwards you
+// bounce and complaint notifications through email. For information about email
+// feedback forwarding, see the [Amazon SES Developer Guide].
+//
+// [Amazon SES Developer Guide]: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-email.html
 type SetIdentityFeedbackForwardingEnabledInput struct {
 
-	// Sets whether Amazon SES will forward bounce and complaint notifications as
-	// email. true specifies that Amazon SES will forward bounce and complaint
-	// notifications as email, in addition to any Amazon SNS topic publishing otherwise
-	// specified. false specifies that Amazon SES will publish bounce and complaint
-	// notifications only through Amazon SNS. This value can only be set to false when
-	// Amazon SNS topics are set for both Bounce and Complaint notification types.
+	// Sets whether Amazon SES forwards bounce and complaint notifications as email.
+	// true specifies that Amazon SES forwards bounce and complaint notifications as
+	// email, in addition to any Amazon SNS topic publishing otherwise specified. false
+	// specifies that Amazon SES publishes bounce and complaint notifications only
+	// through Amazon SNS. This value can only be set to false when Amazon SNS topics
+	// are set for both Bounce and Complaint notification types.
 	//
 	// This member is required.
 	ForwardingEnabled bool
 
 	// The identity for which to set bounce and complaint notification forwarding.
-	// Examples: user@example.com, example.com.
+	// Examples: user@example.com , example.com .
 	//
 	// This member is required.
 	Identity *string
 
 	noSmithyDocumentSerde
+}
+
+func (v *SetIdentityFeedbackForwardingEnabledInput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SetIdentityFeedbackForwardingEnabledRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SetIdentityFeedbackForwardingEnabledInput) SerializeMembers(s smithy.ShapeSerializer) {
+	s.WriteBool(schemas.SetIdentityFeedbackForwardingEnabledRequest_ForwardingEnabled, v.ForwardingEnabled)
+	if v.Identity != nil {
+		s.WriteString(schemas.SetIdentityFeedbackForwardingEnabledRequest_Identity, *v.Identity)
+	}
 }
 
 // An empty element returned on a successful request.
@@ -67,55 +84,42 @@ type SetIdentityFeedbackForwardingEnabledOutput struct {
 	noSmithyDocumentSerde
 }
 
+func (v *SetIdentityFeedbackForwardingEnabledOutput) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.SetIdentityFeedbackForwardingEnabledResponse)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *SetIdentityFeedbackForwardingEnabledOutput) SerializeMembers(s smithy.ShapeSerializer) {
+}
+func (v *SetIdentityFeedbackForwardingEnabledOutput) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.SetIdentityFeedbackForwardingEnabledResponse, func(s *smithy.Schema) error {
+		switch s {
+		}
+		return nil
+	})
+}
 func (c *Client) addOperationSetIdentityFeedbackForwardingEnabledMiddlewares(stack *middleware.Stack, options Options) (err error) {
-	err = stack.Serialize.Add(&awsAwsquery_serializeOpSetIdentityFeedbackForwardingEnabled{}, middleware.After)
-	if err != nil {
+	if err := stack.Serialize.Add(&serializeRequestMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.SetIdentityFeedbackForwardingEnabled, schemas.SetIdentityFeedbackForwardingEnabledRequest, schemas.SetIdentityFeedbackForwardingEnabledResponse)}, middleware.After); err != nil {
 		return err
 	}
-	err = stack.Deserialize.Add(&awsAwsquery_deserializeOpSetIdentityFeedbackForwardingEnabled{}, middleware.After)
-	if err != nil {
+	if err := stack.Deserialize.Add(&deserializeResponseMiddleware{options: &options, operationSchema: smithy.NewOperationSchema(schemas.SetIdentityFeedbackForwardingEnabled, schemas.SetIdentityFeedbackForwardingEnabledRequest, schemas.SetIdentityFeedbackForwardingEnabledResponse), output: &SetIdentityFeedbackForwardingEnabledOutput{}}, middleware.After); err != nil {
 		return err
 	}
-	if err = addSetLoggerMiddleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddClientRequestIDMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddComputeContentLengthMiddleware(stack); err != nil {
-		return err
-	}
+
 	if err = addResolveEndpointMiddleware(stack, options); err != nil {
 		return err
 	}
-	if err = v4.AddComputePayloadSHA256Middleware(stack); err != nil {
+	if err = addComputePayloadSHA256(stack); err != nil {
 		return err
 	}
-	if err = addRetryMiddlewares(stack, options); err != nil {
+	if err = addRecordResponseTiming(stack, options); err != nil {
 		return err
 	}
-	if err = addHTTPSignerV4Middleware(stack, options); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRawResponseToMetadata(stack); err != nil {
-		return err
-	}
-	if err = awsmiddleware.AddRecordResponseTiming(stack); err != nil {
-		return err
-	}
-	if err = addClientUserAgent(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddErrorCloseResponseBodyMiddleware(stack); err != nil {
-		return err
-	}
-	if err = smithyhttp.AddCloseResponseBodyMiddleware(stack); err != nil {
+	if err = addCredentialSource(stack, options); err != nil {
 		return err
 	}
 	if err = addOpSetIdentityFeedbackForwardingEnabledValidationMiddleware(stack); err != nil {
-		return err
-	}
-	if err = stack.Initialize.Add(newServiceMetadataMiddleware_opSetIdentityFeedbackForwardingEnabled(options.Region), middleware.Before); err != nil {
 		return err
 	}
 	if err = addRequestIDRetrieverMiddleware(stack); err != nil {
@@ -127,14 +131,11 @@ func (c *Client) addOperationSetIdentityFeedbackForwardingEnabledMiddlewares(sta
 	if err = addRequestResponseLogging(stack, options); err != nil {
 		return err
 	}
-	return nil
-}
-
-func newServiceMetadataMiddleware_opSetIdentityFeedbackForwardingEnabled(region string) *awsmiddleware.RegisterServiceMetadata {
-	return &awsmiddleware.RegisterServiceMetadata{
-		Region:        region,
-		ServiceID:     ServiceID,
-		SigningName:   "ses",
-		OperationName: "SetIdentityFeedbackForwardingEnabled",
+	if err = addDisableHTTPSMiddleware(stack, options); err != nil {
+		return err
 	}
+	if err = addInterceptors(stack, options); err != nil {
+		return err
+	}
+	return nil
 }
